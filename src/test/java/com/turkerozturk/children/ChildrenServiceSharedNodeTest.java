@@ -33,11 +33,13 @@ class ChildrenServiceSharedNodeTest {
         master.setCreationTimestamp(1795161600L);
         master.setLastSaveTimestamp(1795248000L);
         master.setLevel(3);
+        master.setIsRichText(7L << 27);
         master.setIsReadOnly16bit(1);
         master.parseNodeIconAndReadOnlyFlag();
         when(nodes.findByNodeIdIn(List.of(10L))).thenReturn(List.of(master));
 
         List<NaviNode> result = service.getNaviNodesByFatherId(0);
+        assertThat(result).extracting(NaviNode::getTitleStyleCss).containsOnly("font-style:italic;text-decoration:underline line-through;");
 
         assertThat(result).extracting(NaviNode::nodeId).containsExactly(55L, 56L);
         assertThat(result).extracting(NaviNode::displayId).containsExactly("[000055]","[000056]");
@@ -52,6 +54,8 @@ class ChildrenServiceSharedNodeTest {
         var controller = new com.turkerozturk.node.NodeController();
         ReflectionTestUtils.setField(controller,"childrenService",service);
         var navigation = controller.navigationChildren(0);
+        assertThat(navigation).extracting(com.turkerozturk.node.NodeController.NavigationChild::titleStyleCss)
+                .containsOnly("font-style:italic;text-decoration:underline line-through;");
         assertThat(navigation).allMatch(com.turkerozturk.node.NodeController.NavigationChild::hasTags)
                 .allMatch(com.turkerozturk.node.NodeController.NavigationChild::shared);
         assertThat(navigation).extracting(com.turkerozturk.node.NodeController.NavigationChild::tags).containsExactly("project önemli", "project önemli");

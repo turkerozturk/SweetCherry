@@ -52,8 +52,16 @@ public record NaviNode(long nodeId,
                        boolean bookmarked,
                        boolean hasTags,
                        String tags,
-                       String displayId, String displayDate, boolean shared, boolean sharedMaster
+                       String displayId, String displayDate, boolean shared, boolean sharedMaster, long titleBits
                        ) {
+    public String getTitleStyleCss() { return com.turkerozturk.node.NodeTitleStyles.css(titleBits); }
+    public NaviNode(long nodeId,String name,NodeIcon nodeIcon,boolean hasChildren,String titleColorAsHtmlHex,
+            boolean isReadOnly,boolean boldnessBit,int sequence,Long prevSiblingNodeId,Long nextSiblingNodeId,
+            boolean excludedFromSearch,boolean bookmarked,boolean hasTags,String tags,String displayId,String displayDate,
+            boolean shared,boolean sharedMaster) {
+        this(nodeId,name,nodeIcon,hasChildren,titleColorAsHtmlHex,isReadOnly,boldnessBit,sequence,prevSiblingNodeId,nextSiblingNodeId,
+                excludedFromSearch,bookmarked,hasTags,tags,displayId,displayDate,shared,sharedMaster,0L);
+    }
     public NaviNode(long nodeId,String name,NodeIcon nodeIcon,boolean hasChildren,String titleColorAsHtmlHex,
             boolean isReadOnly,boolean boldnessBit,int sequence,Long prevSiblingNodeId,Long nextSiblingNodeId,
             boolean excludedFromSearch,boolean bookmarked,boolean hasTags,String tags) {

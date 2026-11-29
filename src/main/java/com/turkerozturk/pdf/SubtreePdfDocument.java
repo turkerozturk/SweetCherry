@@ -8,7 +8,9 @@ public final class SubtreePdfDocument {
     private final PdfExportLimits limits;
     public SubtreePdfDocument() { this(new PdfExportLimits()); }
     public SubtreePdfDocument(PdfExportLimits limits) { this.limits = limits; }
-    public record Part(long occurrenceId, long contentId, int depth, String title, String html) {}
+    public record Part(long occurrenceId, long contentId, int depth, String title, String html, long titleBits) {
+        public Part(long occurrenceId,long contentId,int depth,String title,String html) {this(occurrenceId,contentId,depth,title,html,0L);}
+    }
 
     public org.w3c.dom.Document prepare(List<Part> parts, PdfExportOptions options,
             PdfSourceMetadata.Source source, boolean contents, String contentsTitle) {
@@ -45,7 +47,7 @@ public final class SubtreePdfDocument {
             title.setAttribute("data-pdf-bookmark-name", part.title() == null ? "" : part.title());
             title.setAttribute("id", "sc-node-" + part.occurrenceId());
             title.setAttribute("class", "node-title");
-            title.setAttribute("style", options.nodeTitle() ? "page-break-inside:avoid" :
+            title.setAttribute("style", options.nodeTitle() ? "page-break-inside:avoid;" + com.turkerozturk.node.NodeTitleStyles.css(part.titleBits()) :
                     "font-size:0;height:0;margin:0;page-break-inside:avoid");
             title.setAttribute("data-pdf-bookmark", options.outline() ? Integer.toString(part.depth() + 1) : "exclude");
             section.appendChild(title);

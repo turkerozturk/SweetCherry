@@ -97,7 +97,7 @@
                         </a>
 
                         <span data-inline-symbols th:text="${bookmark.node.name}"
-                              th:style="${'color:' + bookmark.node.titleColorAsHtmlHex + ';'}"
+                              th:style="${'color:' + bookmark.node.titleColorAsHtmlHex + ';' + bookmark.node.titleStyleCss}"
                               th:class="${bookmark.node.boldnessBit ? 'boldTitle' : ''}">
                         </span>
                         &nbsp;-&nbsp;(id:&nbsp;

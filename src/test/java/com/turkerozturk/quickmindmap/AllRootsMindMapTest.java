@@ -36,7 +36,7 @@ class AllRootsMindMapTest {
         assertThat(mermaid.showAllRoots(3, false, false, false, mermaidModel))
                 .isEqualTo("quick-mind-map");
         assertThat((String) mermaidModel.get("mermaidDefinition"))
-                .contains("Demo Database", "ctb_10", "ctb_55", "ctb_56");
+                .contains("Demo Database", "ctb_10", "ctb_55", "ctb_56", "ct-italic ct-decorations");
         ExtendedModelMap singleMermaid = new ExtendedModelMap();
         mermaid.showQuickMindMap(10, 0, false, false, false, singleMermaid);
         assertThat(singleMermaid.get("rootParentNodeId")).isEqualTo(0L);
@@ -49,6 +49,8 @@ class AllRootsMindMapTest {
         var json = tools.jackson.databind.json.JsonMapper.builder().build().readTree((String) markmapModel.get("markmapDataJson"));
         assertThat(json.get("content").asText()).isEqualTo("Demo Database");
         assertThat(json.get("children").size()).isEqualTo(2);
+        for(var child:json.get("children")) for(String flag:List.of("italic","underline","strikethrough"))
+            assertThat(child.get("payload").get(flag).asBoolean()).isTrue();
         assertThat(json.get("children").get(1).get("payload").get("nodeId").asLong())
                 .isEqualTo(55L);
         assertThat(json.get("children").get(1).get("children").get(0).get("payload").get("nodeId").asLong()).isEqualTo(56L);
@@ -60,6 +62,7 @@ class AllRootsMindMapTest {
     private Node displayNode() {
         Node node = new Node();
         node.setName("Shared content");
+        node.setIsRichText(7L << 27);
         node.setTitleColorAsHtmlHex("#123456");
         return node;
     }

@@ -211,6 +211,10 @@ public class QuickMindMapController {
                 definition.append(" ct-bold");
             }
 
+            if (displayNode.isItalic()) definition.append(" ct-italic");
+            if (displayNode.isUnderline() && displayNode.isStrikethrough()) definition.append(" ct-decorations");
+            else if (displayNode.isUnderline()) definition.append(" ct-underline");
+            else if (displayNode.isStrikethrough()) definition.append(" ct-strike");
             definition.append('\n');
 
             if (colors && (displayNode.getTitleColorAsHtmlHex().length() == 7)) {

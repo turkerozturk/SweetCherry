@@ -228,6 +228,9 @@ public class MarkmapQuickMindMapController {
             // Creation must keep the exact occurrence id, including shared-only and 64-bit ids.
             payload.put("parentId", Long.toString(treeNodeId));
             payload.put("bold", displayNode.isBoldnessBit());
+            payload.put("italic", displayNode.isItalic());
+            payload.put("underline", displayNode.isUnderline());
+            payload.put("strikethrough", displayNode.isStrikethrough());
 
             if (colors) {
                 String color = normalizeHtmlColor(

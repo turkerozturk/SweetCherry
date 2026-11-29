@@ -400,12 +400,13 @@ public class NodeController {
         return childrenService.getNaviNodesByFatherId(fatherId).stream()
                 .map(child -> new NavigationChild(child.nodeId(), child.name(),
                         child.nodeIcon().getIconName(), child.hasChildren(),
-                        child.titleColorAsHtmlHex(), child.isReadOnly(), child.boldnessBit(),child.excludedFromSearch(),child.bookmarked(),child.hasTags(),child.tags(),child.displayId(),child.displayDate(),child.shared(),child.sharedMaster()))
+                        child.titleColorAsHtmlHex(), child.isReadOnly(), child.boldnessBit(),child.excludedFromSearch(),child.bookmarked(),child.hasTags(),child.tags(),child.displayId(),child.displayDate(),child.shared(),child.sharedMaster(),child.getTitleStyleCss()))
                 .toList();
     }
 
     public record NavigationChild(long nodeId, String name, String iconName,
-                                  boolean hasChildren, String titleColor, boolean readOnly, boolean bold,boolean excludedFromSearch,boolean bookmarked,boolean hasTags,String tags,String displayId,String displayDate, boolean shared, boolean sharedMaster) {
+                                  boolean hasChildren, String titleColor, boolean readOnly, boolean bold,boolean excludedFromSearch,boolean bookmarked,boolean hasTags,String tags,String displayId,String displayDate, boolean shared, boolean sharedMaster, String titleStyleCss) {
+        public NavigationChild(long nodeId,String name,String iconName,boolean hasChildren,String titleColor,boolean readOnly,boolean bold,boolean excludedFromSearch,boolean bookmarked,boolean hasTags,String tags,String displayId,String displayDate,boolean shared,boolean sharedMaster){this(nodeId,name,iconName,hasChildren,titleColor,readOnly,bold,excludedFromSearch,bookmarked,hasTags,tags,displayId,displayDate,shared,sharedMaster,"");}
         public NavigationChild(long nodeId,String name,String iconName,boolean hasChildren,String titleColor,boolean readOnly,boolean bold,boolean excludedFromSearch,boolean bookmarked,boolean hasTags,String tags){this(nodeId,name,iconName,hasChildren,titleColor,readOnly,bold,excludedFromSearch,bookmarked,hasTags,tags,"","",false,false);}
         public NavigationChild(long nodeId,String name,String iconName,boolean hasChildren,String titleColor,boolean readOnly,boolean bold,boolean excludedFromSearch,boolean bookmarked,boolean hasTags){this(nodeId,name,iconName,hasChildren,titleColor,readOnly,bold,excludedFromSearch,bookmarked,hasTags,"");}
         public NavigationChild(long nodeId,String name,String iconName,boolean hasChildren,String titleColor,boolean readOnly,boolean bold,boolean excludedFromSearch,boolean bookmarked){this(nodeId,name,iconName,hasChildren,titleColor,readOnly,bold,excludedFromSearch,bookmarked,false);}

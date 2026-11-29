@@ -111,6 +111,14 @@ public class NodePropertiesService {
     public void update(long nodeId,String name,boolean bold,TitleColor color,NodeIcon icon,boolean contentReadOnly,
             NodeType nodeType,String codeSyntax,String tags,Boolean excludeThisNode,Boolean excludeSubnodes,
             boolean confirmRichTextConversion,String conversionRevision) {
+        update(nodeId,name,bold,color,icon,contentReadOnly,nodeType,codeSyntax,tags,excludeThisNode,excludeSubnodes,
+                confirmRichTextConversion,conversionRevision,null,null,null);
+    }
+
+    @Transactional
+    public void update(long nodeId,String name,boolean bold,TitleColor color,NodeIcon icon,boolean contentReadOnly,
+            NodeType nodeType,String codeSyntax,String tags,Boolean excludeThisNode,Boolean excludeSubnodes,
+            boolean confirmRichTextConversion,String conversionRevision,Boolean italic,Boolean underline,Boolean strikethrough) {
         if (!writable()) {
             throw new AccessDeniedException("The selected CTB is read-only.");
         }
@@ -136,7 +144,8 @@ public class NodePropertiesService {
         long titleColor = color == null ? (node.getIsRichText() >>> 3) & 0xFFFFFFL : color.rgb();
         boolean richTextContent = !converting && (node.getIsRichText() & 1L) != 0;
         long richText = BitOperation.concatNodeTitleColorAndBoldnessAndTextType(
-                titleColor, bold, richTextContent);
+                titleColor, bold, richTextContent) | (node.getIsRichText() & ~((1L << 27) - 1));
+        richText = com.turkerozturk.node.NodeTitleStyles.update(richText,italic,underline,strikethrough);
 //        long iconAndLock = (node.getIsReadOnly16bit() & ~(ICON_MASK | READ_ONLY_MASK))
 //                | icon.getIconIdIn16bit() | (contentReadOnly ? READ_ONLY_MASK : 0);
 

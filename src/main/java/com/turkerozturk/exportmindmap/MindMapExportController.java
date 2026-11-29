@@ -216,7 +216,7 @@ public class MindMapExportController {
                     writer.writeStartElement("hook");writer.writeAttribute("NAME","ExternalObject");
                     writer.writeAttribute("URI","ctbicons/"+databaseIcon()+".png");writer.writeAttribute("SIZE","1.0");writer.writeEndElement();
                 }
-                writeFontElement(writer, true, false);
+                writeFontElement(writer, true, false, false, false, false);
                 writeMapStyleHook(writer);
                 visitedNodeIds.add(0L);
                 if (maximumLevel == null || maximumLevel > 0) {
@@ -316,7 +316,7 @@ public class MindMapExportController {
         writeFontElement(
                 writer,
                 isRootNode,
-                displayNode.isBoldnessBit()
+                displayNode.isBoldnessBit(), displayNode.isItalic(), displayNode.isUnderline(), displayNode.isStrikethrough()
         );
 
         if (isRootNode) {
@@ -393,10 +393,10 @@ public class MindMapExportController {
     private void writeFontElement(
             XMLStreamWriter writer,
             boolean isRootNode,
-            boolean isBold
+            boolean isBold, boolean italic, boolean underline, boolean strike
     ) throws XMLStreamException {
 
-        if (!isRootNode && !isBold) {
+        if (!isRootNode && !isBold && !italic && !underline && !strike) {
             return;
         }
 
@@ -407,9 +407,10 @@ public class MindMapExportController {
             writer.writeAttribute("SIZE", "22");
         }
 
-        if (isBold) {
-            writer.writeAttribute("BOLD", "true");
-        }
+        if (isBold) writer.writeAttribute("BOLD", "true");
+        if (italic) writer.writeAttribute("ITALIC", "true");
+        if (underline) writer.writeAttribute("UNDERLINE", "true");
+        if (strike) writer.writeAttribute("STRIKETHROUGH", "true");
 
         writer.writeEndElement();
     }

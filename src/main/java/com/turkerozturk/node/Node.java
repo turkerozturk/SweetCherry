@@ -424,6 +424,11 @@ public class Node {
         this.titleColor = titleColor;
     }
 
+    public boolean isItalic() { return (isRichText & (1L << 27)) != 0; }
+    public boolean isUnderline() { return (isRichText & (1L << 28)) != 0; }
+    public boolean isStrikethrough() { return (isRichText & (1L << 29)) != 0; }
+    public String getTitleStyleCss() { return NodeTitleStyles.css(isRichText); }
+
     public boolean isBoldnessBit() {
         return boldnessBit;
     }

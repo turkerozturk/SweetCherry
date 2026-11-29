@@ -441,9 +441,10 @@
             const titleClasses = isBold
                 ? 'markmap-node-link markmap-node-title is-bold'
                 : 'markmap-node-link markmap-node-title';
-            const colorStyle = colorsEnabled && color
-                ? ' style="color:' + color + '"'
-                : ' style="color:inherit"';
+            const decorations = [node.payload?.underline === true ? 'underline' : '', node.payload?.strikethrough === true ? 'line-through' : ''].filter(Boolean).join(' ') || 'none';
+            const colorStyle = ' style="color:' + (colorsEnabled && color ? color : 'inherit')
+                + ';font-style:' + (node.payload?.italic === true ? 'italic' : 'normal')
+                + ';text-decoration:' + decorations + '"';
             const currentNodeId = Number(node.payload?.nodeId);
             const navigationNodeId = currentNodeId === Number(rootNodeId)
                 ? rootParentNodeId

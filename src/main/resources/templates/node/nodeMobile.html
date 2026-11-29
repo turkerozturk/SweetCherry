@@ -301,7 +301,7 @@
 
                 <th:block th:replace="~{node/nodeStatusIcons :: headerStates(${node},${nodeBookmarked})}"></th:block>
                 <span data-inline-symbols class="h1"
-                      th:text="${node.name}"></span>
+                      th:style="${node.titleStyleCss}" th:text="${node.name}"></span>
                 &nbsp;
 
 

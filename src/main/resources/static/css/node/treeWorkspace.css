@@ -110,8 +110,7 @@ html[data-bs-theme="dark"] .workspace-tree-row .workspace-tag-indicator {color:#
 
 /* Keep the final fold control above the floating reading-layout button. */
 #workspace-tree-pane {padding-bottom:2.5rem}
-.workspace-shared-reference {text-decoration:underline;text-underline-offset:.16em}
-.workspace-shared-master {font-style:italic}
+.workspace-reference-indicator {font-size:.6em;font-weight:600;font-style:normal;text-decoration:none;line-height:0;vertical-align:super;position:static;margin-inline-start:.25em;padding:0 .2em;border:1px solid currentColor;border-radius:.2em;color:var(--bs-body-color);opacity:.8;white-space:nowrap}
 .workspace-shared-ids {overflow-wrap:anywhere}
 .workspace-copy-id {padding:0;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;cursor:pointer}
 #tree-clipboard-dialog {width:min(36rem, 95vw);color:var(--bs-body-color);background:var(--bs-body-bg)}

@@ -17,6 +17,19 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class NodeSearchFlagsTest {
+    @Test void styleCheckboxesBindCheckedUncheckedAndCombinedValues() throws Exception {
+        var service=mock(NodePropertiesService.class);
+        var mvc=MockMvcBuilders.standaloneSetup(new NodePropertiesController(service)).build();
+        for(int flags=0;flags<8;flags++) {
+            mvc.perform(post("/nodes/properties/12").param("name","Name").param("color","NONE").param("icon","OTHER")
+                    .param("italic",(flags&1)!=0?new String[]{"true","false"}:new String[]{"false"})
+                    .param("underline",(flags&2)!=0?new String[]{"true","false"}:new String[]{"false"})
+                    .param("strikethrough",(flags&4)!=0?new String[]{"true","false"}:new String[]{"false"}))
+                    .andExpect(status().is3xxRedirection());
+            verify(service).update(12,"Name",false,TitleColor.NONE,NodeIcon.OTHER,false,null,null,null,null,null,
+                    false,null,(flags&1)!=0,(flags&2)!=0,(flags&4)!=0);
+        }
+    }
     @Test void checkboxSubmissionBindsCheckedAndUncheckedValues() throws Exception {
         var service=mock(NodePropertiesService.class);
         var mvc=MockMvcBuilders.standaloneSetup(new NodePropertiesController(service)).build();
@@ -34,13 +47,15 @@ class NodeSearchFlagsTest {
         when(service.realNode(12)).thenReturn(node);
         for(var locale:List.of(Locale.ENGLISH,Locale.forLanguageTag("tr"))) {
             for(int flags=0;flags<4;flags++) {
-                node.setLevel(flags);node.setIsReadOnly16bit(1);node.parseNodeIconAndReadOnlyFlag();
+                node.setLevel(flags);node.setIsRichText(7L<<27);node.setIsReadOnly16bit(1);node.parseNodeIconAndReadOnlyFlag();
                 var model=new org.springframework.ui.ExtendedModelMap();new NodePropertiesController(service).edit(12,model);
                 var html=render("node/nodeProperties",model.asMap(),locale);
                 var doc=org.jsoup.Jsoup.parse(html);
                 assertThat(doc.selectFirst("input[type=checkbox][name=excludeThisNode]").hasAttr("checked")).isEqualTo((flags&1)!=0);
                 assertThat(doc.selectFirst("input[type=checkbox][name=excludeSubnodes]").hasAttr("checked")).isEqualTo((flags&2)!=0);
                 assertThat(html).doesNotContain("??node.");
+                for(String field:List.of("italic","underline","strikethrough"))
+                    assertThat(doc.selectFirst("input[type=checkbox][name="+field+"]").hasAttr("checked")).isTrue();
                 assertThat(doc.text()).contains(locale.getLanguage().equals("tr")?"Aramalardan Hariç Tut":"Exclude from Searches");
                 var header=org.jsoup.Jsoup.parse(render("node/nodeMetaDataFragment",Map.of("node",node,"nodeBookmarked",true),locale));
                 var icons=header.select(".node-title-states img");

@@ -52,3 +52,19 @@ test('tree metadata prefixes are literal siblings before the unchanged name and 
  assert.equal(link.children[2].children.length,0);assert.equal(link.children[3].textContent,'<Tagged name>');
  assert.equal(link.children[4].className,'workspace-tag-indicator');
 });
+
+test('reference markers do not borrow title styles and stay separate from symbols and tags',()=>{
+ for (const state of [{shared:true},{sharedMaster:true}]) {
+  const link=render('true',true,'todo',{...state,name:'{{fa-solid fa-image}} Title',titleStyleCss:'font-style:italic;text-decoration:underline line-through;'});
+  const name=link.children[1],marker=link.children[2],tag=link.children[3];
+  assert.equal(name.textContent,'{{fa-solid fa-image}} Title');
+  assert.equal(name.style.fontStyle,'italic');assert.equal(name.style.textDecoration,'underline line-through');
+  assert.equal(marker.tagName,'sup');assert.equal(marker.className,'workspace-reference-indicator');
+  assert.equal(marker.textContent,state.shared?'ref':'orig');assert.equal(marker.attributes['aria-label'],marker.title);
+  assert.equal(tag.textContent,'#');assert.equal(name.className,undefined);
+ }
+});
+test('untrusted title CSS is ignored',()=>{
+ const name=render('false',false,'',{titleStyleCss:'background:url(https://example.com)'}).children[1];
+ assert.equal(name.style.fontStyle,undefined);assert.equal(name.style.textDecoration,undefined);
+});

@@ -49,6 +49,11 @@ public final class NodePdfDocument {
 
     public org.w3c.dom.Document prepare(String title, String html, long contentId,
             PdfExportOptions options, PdfSourceMetadata.Source source, String filename) {
+        return prepare(title,html,contentId,options,source,filename,0L);
+    }
+
+    public org.w3c.dom.Document prepare(String title, String html, long contentId,
+            PdfExportOptions options, PdfSourceMetadata.Source source, String filename, long titleBits) {
         if (html.length() > limits.getMaxHtmlCharacters()) throw tooLarge();
         var page = Jsoup.parse("<html xmlns='http://www.w3.org/1999/xhtml'><head><meta charset='UTF-8'/></head><body></body></html>");
         page.selectFirst("html").attr("data-symbols-monochrome", Boolean.toString(!options.colors()));
@@ -65,7 +70,7 @@ public final class NodePdfDocument {
             if (options.sourceAddress() && source.address() != null) page.head().appendElement("meta").attr("name", "sc-source-address").attr("content", source.address());
         }
         if (options.filenameHeader()) page.body().appendElement("div").addClass("pdf-header").text(filename);
-        if (options.nodeTitle()) page.body().appendElement("h1").addClass("node-title").attr("data-pdf-bookmark", "1").text(title == null ? "" : title);
+        if (options.nodeTitle()) page.body().appendElement("h1").addClass("node-title").attr("data-pdf-bookmark", "1").attr("style", com.turkerozturk.node.NodeTitleStyles.css(titleBits)).text(title == null ? "" : title);
         var content = Jsoup.parseBodyFragment(html);
         content.select("script,style,link,iframe,object,embed,form,input,button").remove();
         for (var element : content.body().getAllElements()) {

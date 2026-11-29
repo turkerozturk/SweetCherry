@@ -81,6 +81,12 @@ public class NodePropertiesController {
     public org.springframework.http.ResponseEntity<NodeTypeConversion.Preview> conversion(@PathVariable long nodeId){
         return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(service.conversionPreview(nodeId));
     }
+    public String save(long nodeId,String name,boolean bold,String color,NodeIcon icon,boolean contentReadOnly,
+            NodeType nodeType,String codeSyntax,String tags,Boolean excludeThisNode,Boolean excludeSubnodes,
+            boolean confirmRichTextConversion,String conversionRevision) {
+        return save(nodeId,name,bold,color,icon,contentReadOnly,nodeType,codeSyntax,tags,excludeThisNode,excludeSubnodes,
+                confirmRichTextConversion,conversionRevision,null,null,null);
+    }
     @PostMapping("/nodes/properties/{nodeId}")
     public String save(@PathVariable long nodeId, @RequestParam String name,
                        @RequestParam(defaultValue = "false") boolean bold,
@@ -89,14 +95,19 @@ public class NodePropertiesController {
                        @RequestParam(required = false) NodeType nodeType,
                        @RequestParam(required = false) String codeSyntax,@RequestParam(required=false) String tags,
                        @RequestParam(required=false) Boolean excludeThisNode,@RequestParam(required=false) Boolean excludeSubnodes,
-                       @RequestParam(defaultValue="false") boolean confirmRichTextConversion,@RequestParam(required=false) String conversionRevision) {
+                       @RequestParam(defaultValue="false") boolean confirmRichTextConversion,@RequestParam(required=false) String conversionRevision,
+                       @RequestParam(required=false) Boolean italic,@RequestParam(required=false) Boolean underline,
+                       @RequestParam(required=false) Boolean strikethrough) {
         TitleColor selected;
         try {
             selected = "KEEP".equals(color) ? null : TitleColor.valueOf(color);
         } catch (IllegalArgumentException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid title color");
         }
-        if(confirmRichTextConversion)service.update(nodeId,name,bold,selected,icon,contentReadOnly,nodeType,codeSyntax,tags,excludeThisNode,excludeSubnodes,true,conversionRevision);
+        if(italic!=null || underline!=null || strikethrough!=null)
+            service.update(nodeId,name,bold,selected,icon,contentReadOnly,nodeType,codeSyntax,tags,excludeThisNode,excludeSubnodes,
+                    confirmRichTextConversion,conversionRevision,italic,underline,strikethrough);
+        else if(confirmRichTextConversion)service.update(nodeId,name,bold,selected,icon,contentReadOnly,nodeType,codeSyntax,tags,excludeThisNode,excludeSubnodes,true,conversionRevision);
         else if(excludeThisNode!=null && excludeSubnodes!=null)service.update(nodeId,name,bold,selected,icon,contentReadOnly,nodeType,codeSyntax,tags,excludeThisNode,excludeSubnodes);
         else if(tags==null)service.update(nodeId,name,bold,selected,icon,contentReadOnly,nodeType,codeSyntax);
         else service.update(nodeId,name,bold,selected,icon,contentReadOnly,nodeType,codeSyntax,tags);

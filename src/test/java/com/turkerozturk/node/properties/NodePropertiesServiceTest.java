@@ -23,6 +23,22 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
 class NodePropertiesServiceTest {
+    @Test void titleStylesRoundTripAndOtherPropertyEditsPreserveNewAndUnknownBits() {
+        long unknown = 1L << 48;
+        for (int flags=0;flags<8;flags++) {
+            var node=new Node();node.setSyntax("plain-text");
+            long styles=((long)flags)<<27;
+            node.setIsRichText(unknown|styles|2L|(0x3584E4L<<3)|4L);
+            var query=mock(Query.class);var service=serviceWith(node,query);
+            service.update(12,"Name",false,null,NodeIcon.OTHER,false);
+            verify(query).setParameter("rich",unknown|styles|(0x3584E4L<<3)|4L);
+            clearInvocations(query);
+            service.update(12,"Name",true,TitleColor.RED,NodeIcon.OTHER,false,null,null,null,null,null,
+                    false,null,(flags&1)==0,(flags&2)==0,(flags&4)==0);
+            verify(query).setParameter("rich",unknown|(((long)(flags^7))<<27)|(0xE01B24L<<3)|6L);
+        }
+    }
+
     private EntityManager manager(){var manager=mock(EntityManager.class);when(manager.unwrap(org.hibernate.Session.class)).thenReturn(mock(org.hibernate.Session.class));return manager;}
 
     @AfterEach void clear() { TenantContext.clear(); }

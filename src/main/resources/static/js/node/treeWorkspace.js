@@ -133,13 +133,6 @@
         const states=statusIcons(child);if(states)link.append(states);
         const name = document.createElement('span');
         name.textContent = child.name; name.dataset.inlineSymbols="true";
-        if (child.shared === true) {
-            name.className = 'workspace-shared-reference';
-            name.title = workspace.dataset.sharedReference;
-        } else if (child.sharedMaster === true) {
-            name.className = 'workspace-shared-master';
-            name.title = workspace.dataset.sharedMaster;
-        }
         if (/^#[0-9a-fA-F]{1,6}$/.test(child.titleColor)) name.style.color = '#' + child.titleColor.slice(1).padStart(6, '0');
         if (child.bold) name.style.fontWeight = 'bold';
         for (const [key, value] of [['id', child.displayId], ['date', child.displayDate]]) {
@@ -149,7 +142,21 @@
             metadata.textContent = value;
             link.append(metadata);
         }
+        // Only the fixed server-generated title style vocabulary is accepted.
+        const titleCss = typeof child.titleStyleCss === 'string' ? child.titleStyleCss : '';
+        if (/^font-style:(normal|italic);text-decoration:(none|underline|line-through|underline line-through);$/.test(titleCss)) {
+            name.style.fontStyle = titleCss.includes('font-style:italic;') ? 'italic' : 'normal';
+            name.style.textDecoration = titleCss.split('text-decoration:')[1].replace(';','');
+        }
         link.append(name);
+        if (child.shared === true || child.sharedMaster === true) {
+            const marker = document.createElement('sup');
+            marker.className = 'workspace-reference-indicator';
+            marker.textContent = child.shared === true ? 'ref' : 'orig';
+            marker.title = (child.shared === true ? workspace.dataset.sharedReference : workspace.dataset.sharedMaster) || marker.textContent;
+            marker.setAttribute('aria-label', marker.title);
+            link.append(marker);
+        }
         if (workspace.dataset.showTagIndicator === 'true' && child.hasTags === true) {
             const marker = document.createElement('sup');
             marker.className = 'workspace-tag-indicator';

@@ -38,6 +38,25 @@ class NodeTypeConversionTest {
         try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT syntax,is_richtxt,txt FROM node WHERE node_id=2")){assertThat(r.next()).isTrue();assertThat(r.getString(1)).isEqualTo("custom-colors");assertThat(r.getLong(2)&1).isEqualTo(1);assertThat(r.getString(3)).startsWith("<node>");}
         try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT COUNT(*) FROM image WHERE node_id=2")){assertThat(r.next()).isTrue();assertThat(r.getInt(1)).isEqualTo(2);}
     }
+    @Test void titleStylesPersistWithoutChangingTextObjectsOrSharedReferences()throws Exception {
+        service.update(2,"Styled",true,TitleColor.RED,NodeIcon.CT_HOME,false,null,null,null,null,null,
+                false,null,true,true,true);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT name,is_richtxt,txt FROM node WHERE node_id=2")) {
+            assertThat(r.next()).isTrue();assertThat(r.getString(1)).isEqualTo("Styled");
+            assertThat(r.getLong(2)).isEqualTo((7L<<27)|(0xE01B24L<<3)|7L);
+            assertThat(r.getString(3)).contains("ABCD");
+        }
+        service.update(2,"Renamed",false,null,NodeIcon.OTHER,false);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT is_richtxt FROM node WHERE node_id=2")) {
+            assertThat(r.next()).isTrue();assertThat(r.getLong(1)&com.turkerozturk.node.NodeTitleStyles.MASK).isEqualTo(7L<<27);
+        }
+        service.update(2,"Plain title",false,null,NodeIcon.OTHER,false,null,null,null,null,null,
+                false,null,false,false,false);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT is_richtxt,(SELECT COUNT(*) FROM image WHERE node_id=2),(SELECT master_id FROM children WHERE node_id=11) FROM node WHERE node_id=2")) {
+            assertThat(r.next()).isTrue();assertThat(r.getLong(1)&com.turkerozturk.node.NodeTitleStyles.MASK).isZero();
+            assertThat(r.getLong(1)&1).isEqualTo(1L);assertThat(r.getInt(2)).isEqualTo(2);assertThat(r.getLong(3)).isEqualTo(2L);
+        }
+    }
     @Test void convertsTextAndObjectsAtomicallyAndKeepsSharedOccurrences()throws Exception{
         var preview=service.conversionPreview(2);assertThat(preview.objects()).isEqualTo(4);
         convert(NodeType.PLAIN_TEXT,null,true,preview.revision());

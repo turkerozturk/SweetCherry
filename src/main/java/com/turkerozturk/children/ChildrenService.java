@@ -95,7 +95,7 @@ public class ChildrenService {
                     !childrenRepository.findByFatherId(row.getNodeId()).isEmpty(),
                     display.getTitleColorAsHtmlHex(), display.isReadOnly(), display.isBoldnessBit(),
                     (int) row.getSequence(), previous, next, display.isSearchExcluded(), bookmarks.contains(row.getNodeId()), !tags.isEmpty(), String.join(" ", tags), treeMetadata.id(row.getNodeId()), treeMetadata.date(display.getCreationTimestamp(),display.getLastSaveTimestamp()),
-                    shared, !shared && sharedMasters.contains(row.getNodeId())));
+                    shared, !shared && sharedMasters.contains(row.getNodeId()), display.getIsRichText()));
         }
         return result;
     }

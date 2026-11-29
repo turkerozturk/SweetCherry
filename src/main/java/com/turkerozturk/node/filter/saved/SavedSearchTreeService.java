@@ -24,7 +24,11 @@ public class SavedSearchTreeService {
     public void migrate(String scope,String legacy)throws IOException{store.migrate(scope,legacy);}
     public record Branch(String id,String name) {}
     public record Result(long nodeId,String name,String iconName,String titleColor,boolean bold,
-            boolean hasTags,String tags,boolean hasChildren,String path) {}
+            boolean hasTags,String tags,boolean hasChildren,String path,String titleStyleCss) {
+        public Result(long nodeId,String name,String iconName,String titleColor,boolean bold,boolean hasTags,String tags,boolean hasChildren,String path) {
+            this(nodeId,name,iconName,titleColor,bold,hasTags,tags,hasChildren,path,"");
+        }
+    }
     public record Results(String id,String name,int page,long total,boolean hasNext,List<Result> results) {}
     public List<Branch> list(String scope)throws IOException {
         return store.read(scope).presets().stream().map(p->new Branch(p.id(),p.name())).toList();
@@ -39,7 +43,7 @@ public class SavedSearchTreeService {
         var results=found.getContent().stream().map(n->new Result(n.getNodeId(),n.getName(),
                 n.getNodeIcon()==null?"zero":n.getNodeIcon().getIconName(),n.getTitleColorAsHtmlHex(),n.isBoldnessBit(),
                 n.getTags()!=null&&!n.getTags().isBlank(),n.getTags(),false,
-                n.getBreadcrumbs()==null?"":String.join(" / ",n.getBreadcrumbs().values()))).toList();
+                n.getBreadcrumbs()==null?"":String.join(" / ",n.getBreadcrumbs().values()),n.getTitleStyleCss())).toList();
         return new Results(id,preset.name(),found.getNumber(),found.getTotalElements(),found.hasNext(),results);
     }
     FormSearch form(Map<String,List<String>> fields,int page) {

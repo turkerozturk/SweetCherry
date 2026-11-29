@@ -61,7 +61,7 @@
                                          th:alt="${'/img/icons/' + siblingNaviNode.nodeIcon.iconName}" class="childiconcss"/><th:block th:replace="~{node/nodeStatusIcons :: treeStates(${siblingNaviNode})}"></th:block>
 
                                     <span th:text="${siblingNaviNode.name}"
-                                          th:style="${'color:' + siblingNaviNode.titleColorAsHtmlHex + ';'}"
+                                          th:style="${'color:' + siblingNaviNode.titleColorAsHtmlHex + ';' + siblingNaviNode.titleStyleCss}"
                                           th:class="${siblingNaviNode.boldnessBit ? 'boldTitle' : ''}" data-inline-symbols></span>
 
                                 </th:block>
@@ -77,7 +77,7 @@
 
                                     <span th:text="${siblingNaviNode.name}"
                                           id="selectedNaviNodeItem"
-                                          th:style="${'color:' + siblingNaviNode.titleColorAsHtmlHex + ';' + 'background-color:#ffeecc;'}"
+                                          th:style="${'color:' + siblingNaviNode.titleColorAsHtmlHex + ';' + 'background-color:#ffeecc;' + siblingNaviNode.titleStyleCss}"
                                           th:class="${siblingNaviNode.boldnessBit ? 'boldTitle' : ''}" data-inline-symbols></span>
 
                                 </th:block>
@@ -95,7 +95,7 @@
                                      th:alt="${'/img/icons/' + siblingNaviNode.nodeIcon.iconName}" class="childiconcss"/><th:block th:replace="~{node/nodeStatusIcons :: treeStates(${siblingNaviNode})}"></th:block>
 
                                 <span th:text="${siblingNaviNode.name}"
-                                      th:style="${'color:' + siblingNaviNode.titleColorAsHtmlHex + ';'}"
+                                      th:style="${'color:' + siblingNaviNode.titleColorAsHtmlHex + ';' + siblingNaviNode.titleStyleCss}"
                                       th:class="${siblingNaviNode.boldnessBit ? 'boldTitle' : ''}" data-inline-symbols></span>
 
                             </th:block>
