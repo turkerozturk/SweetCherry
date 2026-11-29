@@ -717,15 +717,24 @@ public class NodeController {
     @GetMapping("/nodes/timeline/modified") @RequiresTenant
     public String getTimelineModified(Model model,@RequestParam(defaultValue="50") String limit,
             @RequestParam(defaultValue="modified") String sort,@RequestParam(defaultValue="desc") String direction){return timeline(model,limit,sort,direction,true);}
+    @GetMapping("/nodes/shared") @RequiresTenant
+    public String getSharedNodes(Model model,@RequestParam(defaultValue="50") String limit,
+            @RequestParam(defaultValue="modified") String sort,@RequestParam(defaultValue="desc") String direction){
+        return timeline(model,limit,sort,direction,true,true);
+    }
     private String timeline(Model model,String limit,String sort,String direction,boolean modified){
+        return timeline(model,limit,sort,direction,modified,false);
+    }
+    private String timeline(Model model,String limit,String sort,String direction,boolean modified,boolean sharedOnly){
         int rows=timelineLimit(limit,model);
         if(!java.util.Set.of("id","parent","name","created","modified").contains(sort))sort=modified?"modified":"created";
         if(!java.util.Set.of("asc","desc").contains(direction))direction="desc";
-        var form=new FormSearch();form.setPageSize(rows);form.setSortBy(sort);form.setSortDirection(direction);
+        var form=new FormSearch();form.setPageSize(rows);form.setSortBy(sort);form.setSortDirection(direction);form.setSharedOnly(sharedOnly);
         model.addAttribute("nodes",advancedSearch.search(form).getContent());
         model.addAttribute("timelineSort",sort);model.addAttribute("timelineDirection",direction);
-        model.addAttribute("timelinePath",modified?"/nodes/timeline/modified":"/nodes/timeline/created");
-        model.addAttribute("timelineTitleKey",modified?"timeline.recentModified":"timeline.recentCreated");
+        model.addAttribute("timelineShared",sharedOnly);
+        model.addAttribute("timelinePath",sharedOnly?"/nodes/shared":modified?"/nodes/timeline/modified":"/nodes/timeline/created");
+        model.addAttribute("timelineTitleKey",sharedOnly?"timeline.shared":modified?"timeline.recentModified":"timeline.recentCreated");
         return "node/timeline";
     }
 

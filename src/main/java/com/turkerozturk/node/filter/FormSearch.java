@@ -39,6 +39,19 @@ public class FormSearch {
  @Size(max=2000) private String tagsFilter="";
  @Size(max=100) private String syntaxFilter="";
  private boolean nameStartsWith;
+ // null means no restriction; false explicitly searches for an unset style.
+ private Boolean boldFilter,italicFilter,underlineFilter,strikethroughFilter;
+ private boolean sharedOnly;
+ public Boolean getBoldFilter(){return boldFilter;}
+ public void setBoldFilter(Boolean value){boldFilter=value;}
+ public Boolean getItalicFilter(){return italicFilter;}
+ public void setItalicFilter(Boolean value){italicFilter=value;}
+ public Boolean getUnderlineFilter(){return underlineFilter;}
+ public void setUnderlineFilter(Boolean value){underlineFilter=value;}
+ public Boolean getStrikethroughFilter(){return strikethroughFilter;}
+ public void setStrikethroughFilter(Boolean value){strikethroughFilter=value;}
+ public boolean isSharedOnly(){return sharedOnly;}
+ public void setSharedOnly(boolean value){sharedOnly=value;}
  @NotNull @Pattern(regexp="all|any|phrase") private String matchMode="all";
  @NotNull @Pattern(regexp="all|any|contains") private String tagMode="all";
  @NotNull @Pattern(regexp="id|name|parent|created|modified|tags|syntax") private String sortBy="modified";

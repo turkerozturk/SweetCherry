@@ -63,7 +63,7 @@ class TreeReaderPreferencesTemplateTest {
                 assertThat(page.selectFirst("#tree-workspace").attr("data-editor-leave")).isNotBlank();
                 assertThat(page.selectFirst("#tree-workspace").attr("data-editor-return")).isNotBlank();
                 assertThat(html).doesNotContain("??preferences.","??menu.group.");
-                assertThat(page.select(".navbar details.sc-menu-group")).hasSize(7);
+                assertThat(page.select(".navbar details.sc-menu-group")).hasSize(8);
                 assertThat(page.select("link[href='"+path+"/css/common/menuGroups.css']")).hasSize(1);
                 assertThat(page.select(".sc-menu-group summary").eachText()).allMatch(text->!text.isBlank());
                 assertThat(page.select("#workspace-saved-searches")).hasSize(1);

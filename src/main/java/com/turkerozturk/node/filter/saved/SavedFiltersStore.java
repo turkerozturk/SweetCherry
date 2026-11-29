@@ -15,7 +15,7 @@ public class SavedFiltersStore {
     private static final Set<String> LEGACY_FIELDS=Set.of("nameFilter","nameStartsWith","textFilter","tagsFilter","syntaxFilter",
             "nodeIdStartFilter","nodeIdEndFilter","tsCreationStartFilter","tsCreationEndFilter",
             "tsModificationStartFilter","tsModificationEndFilter","nodeIcons","pageSize");
-    private static final Map<String,List<String>> NEW_DEFAULTS=Map.of("query",List.of(""),"matchMode",List.of("phrase"),"tagMode",List.of("contains"),"sortBy",List.of("modified"),"sortDirection",List.of("desc"));
+    private static final Map<String,List<String>> NEW_DEFAULTS=Map.of("query",List.of(""),"matchMode",List.of("phrase"),"tagMode",List.of("contains"),"sortBy",List.of("modified"),"sortDirection",List.of("desc"),"boldFilter",List.of(""),"italicFilter",List.of(""),"underlineFilter",List.of(""),"strikethroughFilter",List.of(""));
     public static final Set<String> FIELDS;
     static {var fields=new HashSet<>(LEGACY_FIELDS);fields.addAll(NEW_DEFAULTS.keySet());FIELDS=Set.copyOf(fields);}
     private static final int MAX_BYTES=1_048_576;
@@ -118,6 +118,8 @@ public class SavedFiltersStore {
             List<String> values=fields.containsKey(key)?fields.get(key):NEW_DEFAULTS.get(key);if(values==null||values.size()>(key.equals("nodeIcons")?NodeIcon.values().length:1))throw new IllegalArgumentException("Invalid field values");
             for(String value:values){
                 if(value==null||value.length()>8192||value.indexOf('\0')>=0)throw new IllegalArgumentException("Invalid value");
+                if(Set.of("boldFilter","italicFilter","underlineFilter","strikethroughFilter").contains(key)
+                        &&!Set.of("","true","false").contains(value))throw new IllegalArgumentException("Invalid title style filter");
                 if(key.equals("nodeIcons"))NodeIcon.valueOf(value);
                 if(key.equals("nameStartsWith")&&!Set.of("true","false").contains(value))throw new IllegalArgumentException("Invalid checkbox");
                 if(key.equals("matchMode")&&!Set.of("all","any","phrase").contains(value)||key.equals("tagMode")&&!Set.of("all","any","contains").contains(value)||key.equals("sortBy")&&!Set.of("id","name","parent","created","modified","tags","syntax").contains(value)||key.equals("sortDirection")&&!Set.of("asc","desc").contains(value))throw new IllegalArgumentException("Invalid search option");

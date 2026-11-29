@@ -15,6 +15,16 @@ class SavedSearchTreeServiceTest {
     private static final String ID="12345678-1234-1234-1234-123456789abc";
     private final SavedFiltersStore store=mock(SavedFiltersStore.class);
     private final AdvancedNodeSearch search=mock(AdvancedNodeSearch.class);
+    @Test void savedStyleTriStatesAreBoundToVirtualBranchSearches(){
+        try(var validators=Validation.buildDefaultValidatorFactory()){
+            var service=new SavedSearchTreeService(store,search,validators.getValidator());
+            var form=service.form(Map.of("boldFilter",List.of("true"),"italicFilter",List.of("false"),"underlineFilter",List.of(""),"strikethroughFilter",List.of("true")),0);
+            assertThat(form.getBoldFilter()).isTrue();assertThat(form.getItalicFilter()).isFalse();
+            assertThat(form.getUnderlineFilter()).isNull();assertThat(form.getStrikethroughFilter()).isTrue();
+            assertThat(service.form(Map.of(),0).getBoldFilter()).isNull();
+            assertThatThrownBy(()->service.form(Map.of("italicFilter",List.of("invalid")),0)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
     @Test void reusesSavedFieldsAndOrderingButBoundsResultsAndPreservesOccurrenceIds()throws Exception {
         try(var validators=Validation.buildDefaultValidatorFactory()){
             var service=new SavedSearchTreeService(store,search,validators.getValidator());

@@ -17,6 +17,31 @@ class AdvancedNodeSearchTest {
  }
  @AfterEach void close()throws Exception{connection.close();}
  private List<Long> ids(FormSearch f)throws Exception{return AdvancedNodeSearch.search(connection,f).stream().map(n->n.getNodeId()).toList();}
+ @Test void everyStyleCanBeRequiredExcludedOrIgnoredIncludingSharedReferences()throws Exception{
+  var flags=Map.of(1L,2L|(1L<<27)|(1L<<29),2L,1L<<28,3L,7L<<27,4L,0L,5L,2L|(1L<<29));
+  try(var q=connection.prepareStatement("UPDATE node SET is_richtxt=? WHERE node_id=?")){
+   for(var row:flags.entrySet()){q.setLong(1,row.getValue());q.setLong(2,row.getKey());q.executeUpdate();}
+  }
+  Boolean[] states={null,false,true};
+  for(Boolean bold:states)for(Boolean italic:states)for(Boolean underline:states)for(Boolean strike:states){
+   var f=new FormSearch();f.setBoldFilter(bold);f.setItalicFilter(italic);f.setUnderlineFilter(underline);f.setStrikethroughFilter(strike);
+   var expected=new ArrayList<Long>();
+   for(long id:List.of(1L,2L,3L,4L,5L,10L)){
+    long bits=flags.get(id==10?1L:id);
+    if((bold==null||bold==((bits&2)!=0))&&(italic==null||italic==((bits&(1L<<27))!=0))
+      &&(underline==null||underline==((bits&(1L<<28))!=0))&&(strike==null||strike==((bits&(1L<<29))!=0)))expected.add(id);
+   }
+   assertThat(ids(f)).containsExactlyInAnyOrderElementsOf(expected);
+  }
+ }
+ @Test void sharedOnlyQueryKeepsOccurrenceIdsParentLocationsAndHelperExclusions()throws Exception{
+  var f=new FormSearch();f.setSharedOnly(true);assertThat(ids(f)).containsExactly(10L);
+  var node=AdvancedNodeSearch.search(connection,f).getContent().get(0);
+  assertThat(node.getListParentId()).isEqualTo(2L);assertThat(node.getName()).isEqualTo("Raspberry notes");
+  f.setBoldFilter(false);assertThat(ids(f)).isEmpty();f.setBoldFilter(true);assertThat(ids(f)).containsExactly(10L);
+  try(var q=connection.createStatement()){q.execute("UPDATE node SET tags='__sweetcherry_reminders_v1__' WHERE node_id=1");}
+  assertThat(ids(f)).isEmpty();
+ }
  @Test void allWordsCanMatchAcrossTitleAndRawTextAndSharedOccurrences()throws Exception{
   var f=new FormSearch();f.setQuery("raspberry backup");assertThat(ids(f)).containsExactly(1L,10L,2L);
   f.setMatchMode("phrase");assertThat(ids(f)).isEmpty();f.setMatchMode("any");f.setQuery("raspberry empty");assertThat(ids(f)).containsExactly(1L,10L,2L,3L);

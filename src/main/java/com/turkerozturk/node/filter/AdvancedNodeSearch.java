@@ -40,6 +40,11 @@ public class AdvancedNodeSearch {
   date(predicates,values,"n.ts_creation",f.getTsCreationStartFilter(),false);date(predicates,values,"n.ts_creation",f.getTsCreationEndFilter(),true);
   date(predicates,values,"n.ts_lastsave",f.getTsModificationStartFilter(),false);date(predicates,values,"n.ts_lastsave",f.getTsModificationEndFilter(),true);
   if(f.getNodeIcons()!=null&&!f.getNodeIcons().isEmpty()){var icons=NodeService.iconFilterValues(f.getNodeIcons());predicates.add("n.is_ro IN ("+String.join(",",Collections.nCopies(icons.size(),"?"))+")");values.addAll(icons);}
+  titleFlag(predicates,values,f.getBoldFilter(),1);
+  titleFlag(predicates,values,f.getItalicFilter(),27);
+  titleFlag(predicates,values,f.getUnderlineFilter(),28);
+  titleFlag(predicates,values,f.getStrikethroughFilter(),29);
+  if(f.isSharedOnly())predicates.add("COALESCE(c.master_id,0)>0");
   // SQL identifiers/directions cannot be bound as values: select only literal grammar.
   String column=switch(f.getSortBy()) {
    case "id" -> "c.node_id"; case "name" -> "LOWER(n.name)"; case "created" -> "n.ts_creation";
@@ -52,6 +57,11 @@ public class AdvancedNodeSearch {
   };
   String order=column+" "+direction+(!f.getSortBy().equals("id")?",c.node_id ASC":"");
   return new Plan(predicates.isEmpty()?"":" WHERE "+String.join(" AND ",predicates),List.copyOf(values),order);
+ }
+ private static void titleFlag(List<String> predicates,List<Object> values,Boolean enabled,int bit){
+  if(enabled==null)return;
+  predicates.add("(COALESCE(n.is_richtxt,0) & ?)"+(enabled?"<>0":"=0"));
+  values.add(1L<<bit);
  }
  private static void text(List<String> predicates,List<Object> values,List<String> columns,String input,String mode,boolean prefix){
   if(input.length()>2000||input.indexOf('\0')>=0)throw new IllegalArgumentException("Search text too long");

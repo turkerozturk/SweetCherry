@@ -19,6 +19,33 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class NodeTimelineTest {
+    @Test void sharedListRequiresTenantAndRejectsStalePageTokens()throws Exception{
+        var controller=new NodeController();var search=mock(com.turkerozturk.node.filter.AdvancedNodeSearch.class);
+        ReflectionTestUtils.setField(controller,"advancedSearch",search);when(search.search(any())).thenReturn(org.springframework.data.domain.Page.empty());
+        var mvc=org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(controller)
+                .addInterceptors(new com.turkerozturk.multipledatabases.TenantRequiredInterceptor()).build();
+        var session=new org.springframework.mock.web.MockHttpSession();session.setAttribute(com.turkerozturk.multipledatabases.TenantContext.SESSION_VARIABLE__TENANT_VIEW_TOKEN,"current");
+        try{
+            com.turkerozturk.multipledatabases.TenantContext.clear();
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/nodes/shared")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().is3xxRedirection());
+            com.turkerozturk.multipledatabases.TenantContext.setCurrentTenant("Demo");
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/nodes/shared").session(session).param("_tenantView","old")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isConflict());
+            verifyNoInteractions(search);
+            mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/nodes/shared").session(session).param("_tenantView","current")).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.view().name("node/timeline"));
+            verify(search).search(any());
+        }finally{com.turkerozturk.multipledatabases.TenantContext.clear();}
+    }
+    @Test void sharedNodesUseTimelineTemplateAndKeepFilterAcrossSortingAndLimits()throws Exception{
+        var controller=new NodeController();var service=mock(com.turkerozturk.node.filter.AdvancedNodeSearch.class);
+        ReflectionTestUtils.setField(controller,"advancedSearch",service);when(service.search(any())).thenReturn(org.springframework.data.domain.Page.empty());
+        var model=new ExtendedModelMap();model.addAttribute("tenantViewToken","token");
+        assertThat(controller.getSharedNodes(model,"125","name","asc")).isEqualTo("node/timeline");
+        var form=org.mockito.ArgumentCaptor.forClass(com.turkerozturk.node.filter.FormSearch.class);verify(service).search(form.capture());
+        assertThat(form.getValue().isSharedOnly()).isTrue();assertThat(form.getValue().getPageSize()).isEqualTo(125);
+        assertThat(form.getValue().getSortBy()).isEqualTo("name");assertThat(model.get("timelineTitleKey")).isEqualTo("timeline.shared");
+        assertThat(render(model)).contains("/nodes/shared", "_tenantView=token");
+        var recent=new ExtendedModelMap();controller.getTimelineCreated(recent,"50","created","desc");assertThat(recent.get("timelineShared")).isEqualTo(false);
+    }
     @Test void createdTimelineRendersListAndEscapesNodeName() throws Exception {
         var controller = new NodeController(); var service = mock(com.turkerozturk.node.filter.AdvancedNodeSearch.class);
         ReflectionTestUtils.setField(controller, "advancedSearch", service);
