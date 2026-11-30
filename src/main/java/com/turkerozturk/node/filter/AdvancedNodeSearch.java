@@ -45,6 +45,14 @@ public class AdvancedNodeSearch {
   titleFlag(predicates,values,f.getUnderlineFilter(),28);
   titleFlag(predicates,values,f.getStrikethroughFilter(),29);
   if(f.isSharedOnly())predicates.add("COALESCE(c.master_id,0)>0");
+  if(f.isUrlContentsOnly()){
+   predicates.add("(COALESCE(n.is_ro,0) & 1)<>0");
+   predicates.add("TRIM(REPLACE(REPLACE(REPLACE(COALESCE(n.txt,''), ?, ''), ?, ''), ?, ''))=''");
+   values.add("\t");values.add("\r");values.add("\n");
+   var protocols=List.of("http://","https://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://");
+   predicates.add("("+String.join(" OR ",Collections.nCopies(protocols.size(),"LOWER(COALESCE(n.name,'')) LIKE ?"))+")");
+   protocols.forEach(prefix->values.add(prefix+"%"));
+  }
   // SQL identifiers/directions cannot be bound as values: select only literal grammar.
   String column=switch(f.getSortBy()) {
    case "id" -> "c.node_id"; case "name" -> "LOWER(n.name)"; case "created" -> "n.ts_creation";

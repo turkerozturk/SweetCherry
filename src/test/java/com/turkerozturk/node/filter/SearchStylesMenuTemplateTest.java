@@ -34,6 +34,11 @@ class SearchStylesMenuTemplateTest {
     var tabulator=doc.selectFirst("a[href='/app/cherrytemplatetasks']");assertThat(tabulator.text()).isEqualTo(language.equals("tr")?"Tabulator (zor)":"Tabulator (difficult)");
     assertThat(tabulator.closest("details").select("a").last()).isEqualTo(tabulator);
     var shared=doc.selectFirst("a[href^='/app/nodes/shared']");assertThat(shared.parent().previousElementSibling().selectFirst("a").attr("href")).contains("/nodes/timeline/created");
+    var urls=doc.selectFirst("a[href^='/app/nodes/url-contents']");assertThat(urls.text()).isEqualTo(language.equals("tr")?"URL İçerikleri":"URL Contents");
+    assertThat(urls.closest("details").select("a").last()).isEqualTo(urls);assertThat(urls.attr("href")).contains("_tenantView=token");
+    model.put("timelineTitleKey","timeline.urlContents");model.put("timelineUrlContents",true);model.put("timelinePath","/nodes/url-contents");model.put("timelineSort","modified");model.put("timelineDirection","desc");model.put("timelineLimit",50);model.put("nodes",List.of());
+    var listWeb=new WebContext(JakartaServletWebApplication.buildApplication(servlet).buildExchange(request,response),locale,model);
+    var page=engine.process("node/timeline",listWeb);assertThat(page).doesNotContain("??");assertThat(org.jsoup.Jsoup.parse(page).selectFirst("h1").text()).isEqualTo(urls.text());
     var gallery=doc.selectFirst("a[href^='/app/image-gallery']").closest("details");assertThat(gallery.selectFirst("summary").text()).isEqualTo(language.equals("tr")?"Galeriler":"Galleries");
     assertThat(gallery.select("a").eachAttr("href")).hasSize(3).allMatch(url->url.contains("_tenantView=token"));
    }

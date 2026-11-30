@@ -42,6 +42,9 @@ public class FormSearch {
  // null means no restriction; false explicitly searches for an unset style.
  private Boolean boldFilter,italicFilter,underlineFilter,strikethroughFilter;
  private boolean sharedOnly;
+ private boolean urlContentsOnly;
+ public boolean isUrlContentsOnly(){return urlContentsOnly;}
+ public void setUrlContentsOnly(boolean value){urlContentsOnly=value;}
  public Boolean getBoldFilter(){return boldFilter;}
  public void setBoldFilter(Boolean value){boldFilter=value;}
  public Boolean getItalicFilter(){return italicFilter;}

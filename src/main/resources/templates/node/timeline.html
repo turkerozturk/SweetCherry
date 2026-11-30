@@ -4,6 +4,7 @@
 <section layout:fragment="pageSpecificCssStyles"><link rel="stylesheet" th:href="@{/css/node/timeline.css}"></section></head>
 <body><section layout:fragment="content" class="timeline-page">
 <h1 th:text="${#messages.msg(timelineTitleKey)}"></h1>
+<p th:if="${timelineUrlContents == true}" class="text-muted" th:text="#{timeline.urlContentsHint}"></p>
 <p th:if="${timelineShared == true}" class="text-muted" th:text="#{timeline.sharedHint}"></p>
 <form method="get" th:action="@{${timelinePath}}" class="d-flex flex-wrap gap-2 align-items-center mb-2">
 <input type="hidden" name="_tenantView" th:value="${tenantViewToken}">

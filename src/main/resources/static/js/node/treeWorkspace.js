@@ -197,11 +197,30 @@
         save();
     }
     function find(id) { return tree.querySelector('li[data-node-id="' + String(id).replace(/[^0-9]/g, '') + '"]'); }
+    /** Scroll only the tree pane, without moving reading panes, the page or keyboard focus. */
+    function scrollSelectionIntoView(id) {
+        if (embedded || pane.clientHeight <= 0 || pane.clientWidth <= 0) return;
+        const link = find(id)?.querySelector(':scope > .workspace-tree-row > a');
+        if (!link) return;
+        const box = pane.getBoundingClientRect(), target = link.getBoundingClientRect();
+        const top = box.top + pane.clientTop, left = box.left + pane.clientLeft;
+        const bottom = top + pane.clientHeight, right = left + pane.clientWidth;
+        const margin = 4;
+        if (target.top < top + margin || target.height > pane.clientHeight - margin * 2)
+            pane.scrollTop += target.top - top - margin;
+        else if (target.bottom > bottom - margin)
+            pane.scrollTop += target.bottom - bottom + margin;
+        if (target.left < left + margin || target.width > pane.clientWidth - margin * 2)
+            pane.scrollLeft += target.left - left - margin;
+        else if (target.right > right - margin)
+            pane.scrollLeft += target.right - right + margin;
+    }
     function markSelected(id) {
         savedSearches?.markSelected(id);
         tree.querySelectorAll('[aria-current]').forEach(link => link.removeAttribute('aria-current'));
         const li = find(id);
         if (li) li.querySelector(':scope > .workspace-tree-row > a').setAttribute('aria-current', 'page');
+        scrollSelectionIntoView(id);
     }
     /** Rebuilds loaded branches only after an external tree/title change, retaining expansion and scroll state. */
     async function refreshNavigation(active) {
@@ -411,6 +430,7 @@
             const id = query.has('nodeId') ? workspace.dataset.initialNode : state.selected;
             await select(/^\d+$/.test(String(id)) ? id : 0, false, true);
             pane.scrollTop = top; pane.scrollLeft = left;
+            scrollSelectionIntoView(state.selected); save();
             history.replaceState(historyState(state.selected), '', url('/tree', {nodeId: state.selected}));
             split.ready();
             savedSearches?.reload();

@@ -17,6 +17,29 @@ class AdvancedNodeSearchTest {
  }
  @AfterEach void close()throws Exception{connection.close();}
  private List<Long> ids(FormSearch f)throws Exception{return AdvancedNodeSearch.search(connection,f).stream().map(n->n.getNodeId()).toList();}
+ @Test void urlContentsRequireProtocolReadOnlyAndEmptyTextIncludingSharedOccurrences()throws Exception{
+  var protocols=List.of("https://","HTTP://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://");
+  try(var q=connection.prepareStatement("INSERT INTO node VALUES(?, ?, ?, '', 'plain-text', ?, 0, 1, 2)");var c=connection.prepareStatement("INSERT INTO children VALUES(?,2,0)")){
+   for(int i=0;i<protocols.size();i++){
+    q.setLong(1,100+i);q.setString(2,protocols.get(i)+"example.test/path");q.setString(3,i%3==0?null:i%3==1?"":" \t\r\n ");q.setLong(4,3);q.executeUpdate();c.setLong(1,100+i);c.executeUpdate();
+   }
+   String[][] rejected={{"https://writable.test","","0"},{"https://content.test","content","1"},{"Title https://example.test","","1"},{"javascript:alert(1)","","1"},{"https://markup.test","<node><rich_text/></node>","1"}};
+   for(int i=0;i<rejected.length;i++){q.setLong(1,200+i);q.setString(2,rejected[i][0]);q.setString(3,rejected[i][1]);q.setLong(4,Long.parseLong(rejected[i][2]));q.executeUpdate();c.setLong(1,200+i);c.executeUpdate();}
+  }
+  try(var q=connection.createStatement()){q.execute("INSERT INTO children VALUES(1000,4,100)");q.execute("PRAGMA query_only=ON");}
+  var f=new FormSearch();f.setUrlContentsOnly(true);f.setSortBy("id");f.setSortDirection("asc");
+  assertThat(ids(f)).containsExactly(100L,101L,102L,103L,104L,105L,106L,107L,108L,1000L);
+  var alias=AdvancedNodeSearch.search(connection,f).getContent().get(9);assertThat(alias.getListParentId()).isEqualTo(4);assertThat(alias.getName()).isEqualTo("https://example.test/path");
+  f.setPageSize(2);var first=AdvancedNodeSearch.search(connection,f);assertThat(first.getTotalElements()).isEqualTo(10);assertThat(first.getContent()).extracting(n->n.getNodeId()).containsExactly(100L,101L);
+  f.setPageNumber(4);assertThat(ids(f)).containsExactly(108L,1000L);
+ }
+ @Test void urlContentsUsePortableParameterizedSql(){
+  var f=new FormSearch();f.setUrlContentsOnly(true);
+  for(String product:List.of("SQLite","MariaDB","PostgreSQL")){
+   var plan=AdvancedNodeSearch.plan(f,product);assertThat(plan.where()).contains("COALESCE(n.is_ro,0) & 1","REPLACE(","LOWER(COALESCE(n.name,'')) LIKE ?");
+   assertThat(plan.values()).contains("\t","\r","\n","http://%","https://%","rss:%","ftp://%");
+  }
+ }
  @Test void everyStyleCanBeRequiredExcludedOrIgnoredIncludingSharedReferences()throws Exception{
   var flags=Map.of(1L,2L|(1L<<27)|(1L<<29),2L,1L<<28,3L,7L<<27,4L,0L,5L,2L|(1L<<29));
   try(var q=connection.prepareStatement("UPDATE node SET is_richtxt=? WHERE node_id=?")){

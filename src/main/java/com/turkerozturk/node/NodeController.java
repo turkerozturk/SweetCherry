@@ -713,28 +713,34 @@ public class NodeController {
 
     @GetMapping("/nodes/timeline/created") @RequiresTenant
     public String getTimelineCreated(Model model,@RequestParam(defaultValue="50") String limit,
-            @RequestParam(defaultValue="created") String sort,@RequestParam(defaultValue="desc") String direction){return timeline(model,limit,sort,direction,false);}
+            @RequestParam(defaultValue="created") String sort,@RequestParam(defaultValue="desc") String direction){return timeline(model,limit,sort,direction,TimelineKind.CREATED);}
     @GetMapping("/nodes/timeline/modified") @RequiresTenant
     public String getTimelineModified(Model model,@RequestParam(defaultValue="50") String limit,
-            @RequestParam(defaultValue="modified") String sort,@RequestParam(defaultValue="desc") String direction){return timeline(model,limit,sort,direction,true);}
+            @RequestParam(defaultValue="modified") String sort,@RequestParam(defaultValue="desc") String direction){return timeline(model,limit,sort,direction,TimelineKind.MODIFIED);}
     @GetMapping("/nodes/shared") @RequiresTenant
     public String getSharedNodes(Model model,@RequestParam(defaultValue="50") String limit,
             @RequestParam(defaultValue="modified") String sort,@RequestParam(defaultValue="desc") String direction){
-        return timeline(model,limit,sort,direction,true,true);
+        return timeline(model,limit,sort,direction,TimelineKind.SHARED);
     }
-    private String timeline(Model model,String limit,String sort,String direction,boolean modified){
-        return timeline(model,limit,sort,direction,modified,false);
+    @GetMapping("/nodes/url-contents") @RequiresTenant
+    public String getUrlContents(Model model,@RequestParam(defaultValue="50") String limit,
+            @RequestParam(defaultValue="modified") String sort,@RequestParam(defaultValue="desc") String direction){
+        return timeline(model,limit,sort,direction,TimelineKind.URL_CONTENTS);
     }
-    private String timeline(Model model,String limit,String sort,String direction,boolean modified,boolean sharedOnly){
+    private enum TimelineKind { CREATED, MODIFIED, SHARED, URL_CONTENTS }
+    private String timeline(Model model,String limit,String sort,String direction,TimelineKind kind){
+        boolean modified=kind!=TimelineKind.CREATED,sharedOnly=kind==TimelineKind.SHARED;
+        boolean urlContents=kind==TimelineKind.URL_CONTENTS;
         int rows=timelineLimit(limit,model);
         if(!java.util.Set.of("id","parent","name","created","modified").contains(sort))sort=modified?"modified":"created";
         if(!java.util.Set.of("asc","desc").contains(direction))direction="desc";
-        var form=new FormSearch();form.setPageSize(rows);form.setSortBy(sort);form.setSortDirection(direction);form.setSharedOnly(sharedOnly);
+        var form=new FormSearch();form.setPageSize(rows);form.setSortBy(sort);form.setSortDirection(direction);form.setSharedOnly(sharedOnly);form.setUrlContentsOnly(urlContents);
         model.addAttribute("nodes",advancedSearch.search(form).getContent());
         model.addAttribute("timelineSort",sort);model.addAttribute("timelineDirection",direction);
         model.addAttribute("timelineShared",sharedOnly);
-        model.addAttribute("timelinePath",sharedOnly?"/nodes/shared":modified?"/nodes/timeline/modified":"/nodes/timeline/created");
-        model.addAttribute("timelineTitleKey",sharedOnly?"timeline.shared":modified?"timeline.recentModified":"timeline.recentCreated");
+        model.addAttribute("timelineUrlContents",urlContents);
+        model.addAttribute("timelinePath",urlContents?"/nodes/url-contents":sharedOnly?"/nodes/shared":modified?"/nodes/timeline/modified":"/nodes/timeline/created");
+        model.addAttribute("timelineTitleKey",urlContents?"timeline.urlContents":sharedOnly?"timeline.shared":modified?"timeline.recentModified":"timeline.recentCreated");
         return "node/timeline";
     }
 
