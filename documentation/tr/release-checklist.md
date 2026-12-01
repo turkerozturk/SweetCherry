@@ -1,109 +1,96 @@
-# SweetCherry 1.15.0 yayın adımları — 26 Kasım 2026
+# SweetCherry 1.16.0 yayın adımları — 1 Aralık 2026
 
-Sürüm **1.15.0**, etiket **v1.15.0**. Hazırlık yaması `9fa77d3` üzerine uygulanır. Java tabanı **17** ve CTB şeması korunur. Bu belge komutları tarif eder; commit, push, etiket veya yayın oluşturmaz.
+Sürüm **1.16.0**, etiket **v1.16.0**. Hazırlık yaması `47e102c` üzerine uygulanır. Java tabanı **17** ve CTB şeması korunur. Bu belge komutları tarif eder; commit, push, etiket veya yayın oluşturmaz. Önceki `v1.15.0` etiketi/release'i değiştirilmez.
 
-> Mevcut `v1.15.0` etiketiyle metadata hatasını gideriyorsanız: `sweetcherry-f916655-temurin-metadata-fix.patch` düzeltmesini `main` üzerine uygulayıp commit/push edin; etiketi yeniden oluşturmayın. Aşağıdaki **3. bölümdeki main + source_ref** adımını kullanın. Eski release hazırlık yamasını ikinci kez uygulamayın.
+## 1. Hazırlık yaması ve kaynak doğrulaması
 
-## 1. Hazırlık yamasını uygula ve doğrula
-
-Çalışan uygulamayı durdurun. Temiz ve güncel `main` üzerinde, yama depo klasörünün yanındaysa:
+Çalışan uygulamayı durdurun. Temiz ve güncel `main` üzerinde, yama depo klasöründeyse:
 
 ```bat
 git switch main
 git pull --ff-only
-git apply --check ..\sweetcherry-9fa77d3-release-1.15.0.patch
-git apply ..\sweetcherry-9fa77d3-release-1.15.0.patch
+git apply --check sweetcherry-47e102c-release-1.16.0.patch
+git apply sweetcherry-47e102c-release-1.16.0.patch
 git diff --check
 node --test src/test/js/*.test.cjs
 python -m unittest discover -s packaging -p "test_*.py"
 powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/test-launcher-config.ps1
 powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/test-runtime-policy.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/test-runtime-metadata.ps1
 mvnw.cmd clean package
 python packaging/verify-viewer-resources.py
 python packaging/update-jar-notices.py --check
 ```
 
-Python yalnız derleme/doğrulama ve isteğe bağlı eski filtre aktarımı için gerekir; uygulamayı çalıştırmak için gerekmez. Önceki feature/CI test sonuçları bu yeni hazırlık commit'inin ve son ürünlerin doğrulaması değildir.
+Yama deponun yanındaysa ilk iki yama komutuna `..\` öneki ekleyin. Python yalnız derleme/doğrulama araçları içindir; uygulama runtime bağımlılığı değildir. Önceki feature testleri yeni hazırlık commit'inin veya son paketlerin doğrulaması sayılmaz.
 
-Yerel EXE'yi de denemek için, paketleme sonrasında:
+Yerel EXE'yi denemek için, paketleme sonrasında:
 
 ```bat
 powershell -NoProfile -ExecutionPolicy Bypass -File packaging/windows/build-launcher.ps1
 ```
 
-`release/SweetCherry/` altında JAR, `documentation/releases/v1.15.0.md`, editör/resim sınırları ve diğer kılavuzlar, `tools/migrate-saved-filters.py`, boş `saved-filters/` ve `backup/` klasörleri bulunmalı. Maven mevcut özel dosyaları korur. **Yayın paketi için ayrı, temiz checkout/staging kullanın:** kendi kayıtlı aramalarınızı, yedeklerinizi, kimlik bilgilerinizi veya özel resimlerinizi dağıtmayın. `python packaging/verify-viewer-resources.py --clean` yayın staging'inde geçmeli; kişisel dosyaları silerek staging temizlemeyin.
+`release/SweetCherry/` altında JAR, `documentation/releases/v1.16.0.md`, yeni Word/Writer, başlık stilleri, URL kaynakları ve yerel dosya kılavuzları, yerel viewer/font kaynakları ve yardımcı araçlar bulunmalı. `saved-filters/` ve `backup/` klasörleri yoksa oluşturulur; mevcut dosyalara dokunulmaz.
 
-Kopya CTB ile şunları kontrol edin:
+Yayın ürünü için temiz checkout/staging kullanın. Kendi kayıtlı aramalarınızı, yedeklerinizi, kimlik bilgilerinizi ve özel Draw.io resimlerinizi dağıtmayın. Temiz staging'de `python packaging/verify-viewer-resources.py --clean` geçmeli; kişisel çalışma klasörünüzdeki dosyaları bu amaçla silmeyin.
 
-- `/tree` içinde düz metin/kod, Markdown, HTML ve rich text editörlerini açma; Save, Save and continue, Cancel ve önceki okuma düzenine dönüş.
-- Her iki split bölmesinde bağımsız düzenleme; kaydetmeden düğüm değiştirme, Geri/İleri ve sağ bölmeyi kapatma onayları; kompakt düğmeler, undo/redo ve kurtarma.
-- Menü alt gruplarını mouse, klavye ve dar ekranla açma; mevcut eylemlerin erişilebilirliği.
-- Metin + yüklü resim + tablo/codebox seçimini kopyalama ve başka editöre yapıştırma; Allow object deletion ile Delete/Backspace, Kes, seçimin üzerine yapıştırma ve undo/redo.
-- Web resimleri indirme onayını kabul/ret; WebP/GIF/JPG/JPEG/BMP/TIFF örnekleri, ilk kare/sayfanın PNG olması, 8/10'dan fazla küçük resim ekleme; atlanan resim sayısı ve hata durumunda seçimin korunması.
-- Mevcut kayıtlı ekli dosya/anchor kopyalamada metin yer tutucusu ve Kes'in seçimi koruması; salt okunur ve USER yazma korumaları.
-- EXE, YAML portları, sistem Java fallback ve önceki CTB okuma işlevleri için kısa kullanım kontrolü.
+Kopya CTB ile kısa kontrol:
 
-Java tabanı 17 olarak kalır; **paket runtime'ı en az 17.0.21.1** olmalıdır. Workflow güncel Temurin Windows x64 JRE'yi indirir, arşiv SHA-256'sını doğrular ve çıkarılan Java'yı da denetler. Bu, CVE-2026-114938 için Kasım 2026 alt sınırıdır; sistem Java'sı ve eski `runtime` klasörleri otomatik güncellenmez. [Güvenlik notlarına](../../SECURITY.md) bakın.
+- Başlık bold/italic/underline/strikethrough kombinasyonları, shared `ref/orig` işaretleri, etiket simgesi ve kaydetme sonrası CherryTree uyumluluğu.
+- Gelişmiş aramada dört stil için Any/Yes/No; kayıtlı arama ve sanal ağaç dalında aynı sonuçlar.
+- Shared nodes ve URL Contents listeleri; original/shared bağlantısıyla geçişte seçili ağaç satırının görünmesi.
+- Boş read-only URL'de önizleme; dolu düğümde mevcut snapshot; Update from URL onay/iptal, metin-resim-tablo aktarımı, modified tarihi ve başarısız aktarımda eski içeriğin korunması.
+- Web User-Agent ayarının boş/browser ve özel değerleri. Kullanılıyorsa ADMIN localhost/LAN izni; USER ve genel clipboard yolunun özel erişim kazanmadığı kontrolü.
+- Yerel Windows yolu/file URL ile klasör ve dosya önizleme; boş kökün uygulama çalışma dizini olması; kök dışındaki yolun reddi. Linux kullanıyorsanız native Unix yollarını ayrıca deneyebilirsiniz.
+- Tek düğüm ve alt düğümlerle DOCX/ODT/PDF: resim, tablo, sembol, içindekiler, bağlantılar, inline içerik, sürekli/yeni sayfa. DOCX'i Word, ODT'yi Writer ile açıp Türkçe karakterleri ve düzenlenebilir içeriği kontrol edin.
+- `/tree` okuma düzeni, inline editör ve split view için önceki davranışların kısa kontrolü.
 
-Yalnız hazırlık yamasındaki dosyaları gözden geçirip stage edin:
+Java paketleme politikası korunur: workflow güncel Temurin Windows x64 JRE metadata'sını okur, arşiv SHA-256'sını ve çıkarılmış runtime'ı doğrular, mevcut Kasım 2026 tabanı **17.0.21.1** altını reddeder. Bu taban gelecekteki tüm güvenlik açıklarının yokluğu anlamına gelmez. Sistem Java'sı/eski runtime otomatik güncellenmez; [SECURITY.md](../../SECURITY.md) geçerlidir.
+
+## 2. Hazırlık commit'i ve etiket
+
+Yalnız hazırlık yamasındaki dosyaları inceleyip stage edin:
 
 ```bat
 git diff --check
-git add pom.xml README.md CHANGELOG.md .github/workflows/windows-bundle.yml packaging/windows/smoke-test.ps1
-git add documentation/en/editor-layout.md documentation/en/setup-and-run.md
-git add documentation/tr/installation.md documentation/tr/setup-and-run.md documentation/tr/content-zoom-and-editor-controls.md documentation/tr/release-checklist.md documentation/releases/v1.15.0.md
+git add pom.xml README.md CHANGELOG.md
+git add documentation/en/setup-and-run.md documentation/tr/installation.md documentation/tr/setup-and-run.md
+git add documentation/tr/release-checklist.md documentation/releases/v1.16.0.md
+git add packaging/verify-viewer-resources.py packaging/windows/smoke-test.ps1
 git diff --cached --stat
-git commit -m "Prepare SweetCherry 1.15.0 release"
+git commit -m "Prepare SweetCherry 1.16.0 release"
 git push origin main
 ```
 
-Windows/Linux CI ve Windows PowerShell kontrolü başarılı olmalı. `git status --short` boş olmalı.
-
-## 2. Hazırlık commit'ini etiketle
+CI başarılı olduktan ve çalışma ağacı temiz olduktan sonra:
 
 ```bat
 git status --short
 git log -1 --oneline
-git tag -l v1.15.0
+git tag -l v1.16.0
+git tag -a v1.16.0 -m "SweetCherry 1.16.0"
+git push origin v1.16.0
 ```
 
-Etiket henüz yoksa, yeni hazırlık commit'inde:
+`git tag -l` çıktı veriyorsa varolan etiketi tekrar oluşturmayın/taşımayın. Force push kullanmayın.
 
-```bat
-git tag -a v1.15.0 -m "SweetCherry 1.15.0"
-git push origin v1.15.0
-```
-
-Yayımlanmış etiketi taşımayın; force push kullanmayın.
-
-## 3. Paketleri etiketten üret
-
-`v1.15.0` etiketi zaten oluşturulduysa onu taşımayın ve tekrar oluşturmayın.
-Paketleme düzeltmesini `main` üzerine commit/push edip CI'ı kontrol ettikten sonra:
+## 3. Etiketli kaynaktan paketleri oluştur
 
 Actions → **Portable distribution (Windows builder)** → **Run workflow**:
 
-- **Use workflow from:** `main` (düzeltilmiş workflow).
-- **source_ref:** `v1.15.0` (derlenecek uygulama kaynağı).
+- **Use workflow from:** `main` (hazırlık commit'i ve güncel paketleme tanımı).
+- **source_ref:** `v1.16.0` (derlenecek kesin uygulama kaynağı).
 
-Eski başarısız görevi Re-run yapmak veya workflow kaynağı olarak eski etiketi
-seçmek eski hatalı tanımı tekrar çalıştırır. Bu işlemde POM sürümü **1.15.0** ve
-uygulama kaynağı mevcut `v1.15.0` etiketi olarak kalır; yalnız paketleme workflow'u
-`main` üzerinden gelir. Workflow özeti kaynak commit'i ile workflow commit'ini
-ayrı gösterir. `build-info.json` içindeki commit, `git rev-parse "v1.15.0^{commit}"`
-ile eşleşmeli.
- Başarılı görevin **sweetcherry-release-assets** artifact'ini indirin. Ürünler:
+Workflow özeti kaynak ve workflow commit'lerini ayrı gösterir. Uygulama kaynağı, POM ve JAR build bilgisi 1.16.0 olmalıdır. Başarılı görevin **sweetcherry-release-assets** artifact'ini indirin:
 
-- `sweetcherry_1.15.0_all_os_portable.zip`
-- `sweetcherry_1.15.0_all_os_portable_with_java_and_setup.exe`
-- `sweetcherry-1.15.0-third_party_licences.zip`
+- `sweetcherry_1.16.0_all_os_portable.zip`
+- `sweetcherry_1.16.0_all_os_portable_with_java_and_setup.exe`
+- `sweetcherry-1.16.0-third_party_licences.zip`
 - `sha256sums.txt`
 
-Workflow gerçek JAR'ı ve açılmış Java'sız ZIP'i doğrular; yerel viewer/font kaynaklarını, yeni kılavuzları, filtre aktarım aracını ve temiz özel dizinleri kontrol eder. Windows smoke testi gerçek kurucunun çıkardığı runtime sürümünü, kurucu dosya korumasını, runtime önceliğini, sistem Java'sıyla EXE başlatmayı ve YAML portunu kontrol eder. Workflow özeti gerçek runtime sürümünü, runtime arşiv SHA-256 değerini, kaynak ve workflow commit'lerini gösterir; bu bilgileri de kontrol edin.
+Java'sız ZIP'te `runtime/` olmamalı; setup çıkarıldığında Windows runtime bulunmalı. `build-info.json` sürümü **1.16.0**, `packageRuntimeIncluded` ZIP için **false**, setup için **true** olmalı. Kaynak commit alanını `git rev-parse "v1.16.0^{commit}"` ile karşılaştırın. Yeni kılavuzlar, offline kaynaklar, filtre aracı ve lisanslar iki üründe de bulunmalı. Workflow'un gerçek kurucu/launcher smoke testi de başarılı olmalı.
 
-ZIP'te `runtime/` olmamalı; setup Windows Java runtime içermeli. `build-info.json` sürüm **1.15.0**, `packageRuntimeIncluded` ZIP için **false**, setup için **true** olmalı. Commit alanını `git rev-parse "v1.15.0^{commit}"` ile karşılaştırın. Lisans/atıflar iki pakette de bulunmalı.
-
-## 4. Checksum ve son paket denemesi
+## 4. Checksum ve son ürün kontrolü
 
 Dört asset'in bulunduğu klasörde PowerShell:
 
@@ -117,25 +104,23 @@ Get-Content .\sha256sums.txt | ForEach-Object {
 }
 ```
 
-İki ürünü ayrı, yeni ve yazılabilir klasörlerde demo/kopya CTB ile deneyin. Login, kaynak seçimi, yeniden başlatma ve yeni özellikleri kontrol edin. Aktarımda aynı kullanıcı/tenant ve göreli CTB yolu korunmalı; mutlak JDBC yollarını yeni konuma göre güncelleyin. Eski hash isimli filtre dosyalarının taşınması için [taşınabilirlik kılavuzunu](../en/portable-launching-and-saved-filters.md) izleyin.
+İki ürünü ayrı, yeni ve yazılabilir klasörlerde demo/kopya CTB ile deneyin. Login, veri kaynağı seçimi, restart, Word/Writer/PDF export ve yeni listeler/önizlemeleri kontrol edin. Özel veriyi taşırken aynı kullanıcı/tenant ve göreli CTB yollarını koruyun; mutlak yolları yeni konuma göre güncelleyin. Eski hash isimli filtreler için [taşınabilirlik kılavuzu](../en/portable-launching-and-saved-filters.md) geçerlidir.
 
-Java'sız EXE'nin sistem Java'sıyla çalışması için bu release'in yeni launcher'ı gerekir. Linux/macOS için uygun script ve yerel Java kullanın. macOS/i386 için test edilmiş destek iddiası eklemeyin.
-
-Çıkarılan Windows setup klasöründe ayrıca:
+Setup'ın çıkardığı klasörde:
 
 ```bat
 runtime\bin\java.exe -version
 ```
 
-Çıktı en az `17.0.21.1` olmalı. `build-info.json` içindeki `java` değeri workflow'da indirilen Temurin sürümüyle eşleşmeli. Windows paketini yeniden test etmeden kaynak testlerinin geçmesini yayın onayı saymayın. Java'sız ZIP kullanıcılarının ayrıca güvenlik yamalı sistem Java'sı gerekir.
+Gerçek runtime sürümünü workflow özeti ve `build-info.json` ile karşılaştırın; mevcut politika en az `17.0.21.1` ister. Runtime klasörünü eski dosyalarla birleştirmeyin. Java'sız ZIP uygun ve güvenlik yamalı sistem Java'sı gerektirir. macOS/i386 için test edilmiş destek iddiası eklemeyin.
 
 ## 5. GitHub Release
 
 Releases → **Draft a new release**:
 
-- Tag: **v1.15.0**
-- Title: **SweetCherry 1.15.0**
-- Description: `documentation/releases/v1.15.0.md` içeriği; bağlantılar etikete bağlı mutlak GitHub adresleridir.
+- Tag: **v1.16.0**
+- Title: **SweetCherry 1.16.0**
+- Description: `documentation/releases/v1.16.0.md` içeriği.
 - Assets: yukarıdaki dört dosya; kaynak yaması ürün asset'i değildir.
 
-Son kontroller tamamlanınca **Set as a pre-release** kapalı, **Set as the latest release** açık → **Publish release**. İndirme bağlantıları, etiket/commit eşleşmesi ve checksum'ları kontrol edin. Önceki release/etiketleri değiştirmeyin.
+Son ürün kontrollerinden sonra **Set as a pre-release** kapalı, **Set as the latest release** açık → **Publish release**. İndirme bağlantılarını, etiket/commit eşleşmesini ve checksum'ları tekrar kontrol edin. Önceki release/etiketler değiştirilmez.

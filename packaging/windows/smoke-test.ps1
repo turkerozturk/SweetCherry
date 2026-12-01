@@ -17,7 +17,11 @@ if ($setup.ExitCode -ne 0) { throw "Installer failed: $($setup.ExitCode)" }
 foreach ($entry in $sentinels.GetEnumerator()) {
     if ([IO.File]::ReadAllText((Join-Path $testDir $entry.Key)) -cne $entry.Value) { throw "Installer overwrote $($entry.Key)" }
 }
-foreach ($file in @('drawio-images/README.md','documentation/examples/drawio-library-shapes.drawio','documentation/examples/drawio-viewer-demo.drawio')) {
+foreach ($file in @('drawio-images/README.md','documentation/examples/drawio-library-shapes.drawio','documentation/examples/drawio-viewer-demo.drawio',
+        'documentation/en/node-title-styles.md','documentation/tr/node-title-styles.md',
+        'documentation/en/url-source-refresh.md','documentation/tr/url-source-refresh.md',
+        'documentation/en/local-file-nodes.md','documentation/tr/local-file-nodes.md',
+        'documentation/en/word-writer-export.md','documentation/tr/word-writer-export.md')) {
     if (!(Test-Path (Join-Path $testDir $file))) { throw "Installer omitted $file" }
 }
 # Verify the runtime extracted by the actual installer, not only the build staging folder.

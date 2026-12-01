@@ -4,6 +4,20 @@ SweetCherry'deki kullanıcıya dönük önemli değişiklikler bu dosyada kayded
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-01
+
+- Added editable Word (.docx) and LibreOffice Writer (.odt) node/branch exports through the shared PDF options wizard, including embedded images and symbols, native tables, bookmarks, linked contents and page options.
+- Added CherryTree-compatible italic, underline and strikethrough node-title flags alongside bold, preserving combinations and unknown bits without changing the CTB schema.
+- Added independent Any/Yes/No title-style filters to advanced search, saved searches and virtual saved-search branches.
+- Added a Shared nodes page and separate superscript ref/orig markers that do not conflict with title styles, tags or inline symbols.
+- Added URL Contents discovery and automatic reveal of the selected node in the tree without changing content focus or scroll.
+- Added explicit, confirmed Update from URL snapshots for read-only URL nodes, importing static text, PNG-normalized images and native tables with revision checks and atomic replacement.
+- Added a configurable Web User-Agent override, defaulting to the requesting browser, and scoped ADMIN localhost/LAN access for explicit URL previews/imports.
+- Added root-confined ADMIN local file and directory previews with native Windows/Unix paths, file URLs and a default application working-directory root.
+- Strengthened HTTP target validation at the request boundary by binding the request host to immutable checked DNS addresses and rechecking the active access scope; added SSRF regression coverage.
+- Grouped gallery menu entries, renamed/repositioned the Tabulator view and added icons to node export actions.
+- Preserved the existing patched-Java packaging policy and verified inclusion of the new feature guides in release distributions.
+
 ## [1.15.0] - 2026-11-26
 
 - Added in-place plain-text, code, Markdown, HTML and rich-text editors inside the `/tree` content pane.
