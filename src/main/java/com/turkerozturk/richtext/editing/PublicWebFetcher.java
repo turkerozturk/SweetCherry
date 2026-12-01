@@ -60,19 +60,22 @@ class PublicWebFetcher {
         if(addresses.length==0 || Arrays.stream(addresses).anyMatch(a->a==null || !publicAddress(a)))throw new Problem("blocked");
         return addresses;
     }
-    static DnsResolver checkedDns(String hostname, AddressLookup lookup) throws UnknownHostException {
-        final InetAddress[] pinned = checkedAddresses(hostname, lookup);
-        return new DnsResolver() {
-            private void checkHost(String host) throws UnknownHostException {
-                if(!hostname.equalsIgnoreCase(host))throw new UnknownHostException("Unexpected import host");
-            }
-            public InetAddress[] resolve(String host) throws UnknownHostException {
-                checkHost(host);return pinned.clone();
-            }
-            public String resolveCanonicalHostname(String host) throws UnknownHostException {
-                checkHost(host);return hostname;
-            }
-        };
+    /** Only validated address sets can create a connector; callers cannot supply an unrelated resolver. */
+    static final class PinnedDns implements DnsResolver {
+        private final String hostname;
+        private final InetAddress[] addresses;
+        private PinnedDns(String hostname,InetAddress[] addresses){this.hostname=Objects.requireNonNull(hostname);this.addresses=addresses.clone();}
+        String hostname(){return hostname;}
+        private void enforceCurrentPolicy(){
+            var scope=WebFetchPreferences.scope();boolean local=scope!=null&&scope.local()&&WebFetchPreferences.administrator();
+            if(Arrays.stream(addresses).anyMatch(address->!permittedAddress(address,local)))throw new Problem("blocked");
+        }
+        private void checkHost(String host)throws UnknownHostException{if(!hostname.equalsIgnoreCase(host))throw new UnknownHostException("Unexpected import host");}
+        public InetAddress[] resolve(String host)throws UnknownHostException{checkHost(host);return addresses.clone();}
+        public String resolveCanonicalHostname(String host)throws UnknownHostException{checkHost(host);return hostname;}
+    }
+    static PinnedDns checkedDns(String hostname, AddressLookup lookup) throws UnknownHostException {
+        return new PinnedDns(hostname,checkedAddresses(hostname,lookup));
     }
     Resource fetch(String value,int limit,long deadline,Budget budget) throws IOException {
         URI uri=targetUri(value);
@@ -81,7 +84,7 @@ class PublicWebFetcher {
         for(int redirects=0;redirects<=4;redirects++) {
             if(System.nanoTime()>deadline)throw new Problem("timeout");
             // Resolve and validate again at every redirect, including redirects to the same host.
-            DnsResolver dns = targetDns(uri.getHost());
+            PinnedDns dns = targetDns(uri.getHost());
             Resource result = request(uri, dns, limit, deadline, budget);
             if(!result.type().equals("redirect"))return result;
             uri=targetUri(result.uri().toString());
@@ -90,17 +93,19 @@ class PublicWebFetcher {
         throw new Problem("network");
     }
     static URI targetUri(String value){return WebFetchPreferences.scope()==null?allowedUri(value):WebFetchPreferences.bookmarkUri(value);}
-    private DnsResolver targetDns(String host)throws UnknownHostException{
+    private static boolean permittedAddress(InetAddress address,boolean local){
+        return address!=null&&(publicAddress(address)||local&&(address.isLoopbackAddress()||address.isSiteLocalAddress()||(address.getAddress().length==16&&(address.getAddress()[0]&254)==252)));
+    }
+    private PinnedDns targetDns(String host)throws UnknownHostException{
         var scope=WebFetchPreferences.scope();
         if(scope==null||!scope.local())return checkedDns(host,lookup);
         return pinnedDns(host,h->{var addresses=lookup.resolve(h).clone();for(var address:addresses)
-            if(address==null||!(publicAddress(address)||address.isLoopbackAddress()||address.isSiteLocalAddress()||(address.getAddress().length==16&&(address.getAddress()[0]&254)==252)))throw new Problem("blocked");
+            if(!permittedAddress(address,true))throw new Problem("blocked");
             return addresses;});
     }
-    private static DnsResolver pinnedDns(String host,AddressLookup lookup)throws UnknownHostException{
+    private static PinnedDns pinnedDns(String host,AddressLookup lookup)throws UnknownHostException{
         var pinned=lookup.resolve(host).clone();if(pinned.length==0)throw new Problem("blocked");
-        return new DnsResolver(){public InetAddress[] resolve(String name)throws UnknownHostException{if(!host.equalsIgnoreCase(name))throw new UnknownHostException();return pinned.clone();}
-            public String resolveCanonicalHostname(String name)throws UnknownHostException{if(!host.equalsIgnoreCase(name))throw new UnknownHostException();return host;}};
+        return new PinnedDns(host,pinned);
     }
     private Resource localResource(URI uri,int limit,long deadline,Budget budget)throws IOException{
         var scope=WebFetchPreferences.scope();if(scope==null)throw new Problem("blocked");
@@ -127,7 +132,14 @@ class PublicWebFetcher {
     }
     /** One hop only. The connector receives the checked resolver, never a fresh DNS lookup. */
     @SuppressWarnings("deprecation") // Raw response is necessary: never drain an oversized/redirect body.
-    Resource request(URI uri,DnsResolver dns,int limit,long deadline,Budget budget) throws IOException {
+    Resource request(URI uri,PinnedDns dns,int limit,long deadline,Budget budget) throws IOException {
+        // Revalidate policy at the actual HTTP sink. This also rejects direct connector calls
+        // with non-HTTP schemes, credentials, disallowed ports or a different validated host.
+        uri=targetUri(uri.toString());
+        if(!Set.of("http","https").contains(uri.getScheme().toLowerCase(Locale.ROOT)))throw new Problem("url");
+        if(uri.getHost()==null || !uri.getHost().equals(dns.hostname()))throw new Problem("blocked");
+        dns.enforceCurrentPolicy();
+        if(System.nanoTime()>deadline)throw new Problem("timeout");
         long remaining=Math.max(1,Math.min(8000,(deadline-System.nanoTime())/1_000_000));
         var timeout=Timeout.ofMilliseconds(remaining);
         var manager=PoolingHttpClientConnectionManagerBuilder.create().setDnsResolver(dns)

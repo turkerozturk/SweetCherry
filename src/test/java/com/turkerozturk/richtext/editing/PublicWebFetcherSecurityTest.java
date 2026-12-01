@@ -10,6 +10,25 @@ import static com.turkerozturk.richtext.editing.PublicWebFetcher.*;
 class PublicWebFetcherSecurityTest {
     private InetAddress ip(String value) throws Exception { return InetAddress.getByName(value); }
 
+    @Test void localApprovalCannotEscapeTheAdministratorRequestScope()throws Exception{
+        var local=ip("127.0.0.1");var fetcher=new PublicWebFetcher(host->new InetAddress[]{local});
+        var settings=new WebFetchPreferences(new org.springframework.mock.env.MockEnvironment());PinnedDns dns;
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(new org.springframework.security.authentication.TestingAuthenticationToken("admin","","ROLE_ADMIN"));
+        try(var scope=settings.bookmark()){
+            dns=org.springframework.test.util.ReflectionTestUtils.invokeMethod(fetcher,"targetDns","local.example");
+        }finally{org.springframework.security.core.context.SecurityContextHolder.clearContext();}
+        assertThatThrownBy(()->fetcher.request(URI.create("http://local.example/"),dns,100,Long.MAX_VALUE,new Budget()))
+            .isInstanceOf(Problem.class).hasMessage("blocked");
+    }
+    @Test void httpConnectorRejectsMismatchedUriAndPinnedResolverBeforeOpeningASocket()throws Exception{
+        var fetcher=new PublicWebFetcher();var publicIp=ip("8.8.8.8");var dns=checkedDns("example.org",host->new InetAddress[]{publicIp});
+        for(String target:new String[]{"https://127.0.0.1/","https://169.254.169.254/","https://other.example/"})
+            assertThatThrownBy(()->fetcher.request(URI.create(target),dns,100,Long.MAX_VALUE,new Budget()))
+                .isInstanceOf(Problem.class).hasMessage("blocked");
+        for(String target:new String[]{"ftp://example.org/file","file:///tmp/file","https://name:password@example.org/","http://example.org:8080/"})
+            assertThatThrownBy(()->fetcher.request(URI.create(target),dns,100,Long.MAX_VALUE,new Budget()))
+                .isInstanceOf(Problem.class).hasMessage("url");
+    }
     @Test void pinsOneCheckedAnswerAndNeverResolvesAgainForTheSocket() throws Exception {
         var lookups = new AtomicInteger();
         InetAddress[] answer = {ip("8.8.8.8")};
@@ -36,7 +55,7 @@ class PublicWebFetcherSecurityTest {
             var lookups = new AtomicInteger();var requests = new AtomicInteger();
             var publicIp=ip("8.8.8.8");var privateIp=ip("127.0.0.1");
             var fetcher=new PublicWebFetcher(host->new InetAddress[]{lookups.incrementAndGet()==1?publicIp:privateIp}) {
-                @Override Resource request(URI uri,DnsResolver dns,int limit,long deadline,Budget budget) throws java.io.IOException {
+                @Override Resource request(URI uri,PinnedDns dns,int limit,long deadline,Budget budget) throws java.io.IOException {
                     requests.incrementAndGet();assertThat(dns.resolve(uri.getHost())[0]).isEqualTo(publicIp);
                     return new Resource(null,URI.create(target),"redirect",null);
                 }
@@ -50,7 +69,7 @@ class PublicWebFetcherSecurityTest {
     @Test void redirectSchemesAndHopLimitRemainEnforced() throws Exception {
         var publicIp=ip("8.8.8.8");var requests=new AtomicInteger();
         var fetcher=new PublicWebFetcher(host->new InetAddress[]{publicIp}) {
-            @Override Resource request(URI uri,DnsResolver dns,int limit,long deadline,Budget budget) {
+            @Override Resource request(URI uri,PinnedDns dns,int limit,long deadline,Budget budget) {
                 requests.incrementAndGet();return new Resource(null,uri,"redirect",null);
             }
         };

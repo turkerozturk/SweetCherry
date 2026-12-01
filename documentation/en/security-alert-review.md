@@ -132,3 +132,11 @@ Run `mvnw.cmd clean package` and `node --test src/test/js/*.test.cjs`. In a clea
 - https://springdoc.org/
 - https://spring.io/security/cve-2026-47884/
 - https://spring.io/security/cve-2026-47890/
+
+## HTTP target binding for CodeQL alert #27 (2026-12-01)
+
+The single-hop HTTP connector now accepts only an immutable, validated DNS pin. Immediately before creating the request it rechecks the URL policy, requires the URI host to match the pin's original host and checks the pinned addresses against the current request's access policy. Local-network approval therefore cannot escape its ADMIN request scope, including when a literal IP would bypass DNS resolution. Redirects still receive a fresh validation and pin; HTTPS keeps the original hostname for certificate verification.
+
+Public clipboard imports remain public-only. Explicit ADMIN URL imports/previews retain the configured localhost/LAN access; file previews retain their canonical root restriction. No CodeQL suppression, query exclusion or sanitizer model is added. Regression tests cover mismatched URI/pin pairs, metadata/loopback targets, invalid HTTP targets and expired local-access scopes, alongside the existing DNS rebinding and redirect checks.
+
+Validation: Linux `clean package` passed all 1207 Java tests; all 408 JavaScript tests passed. Packaged viewer resources (409) and dependency notices (210 JARs) passed verification. CodeQL CLI 2.27.6 with `codeql/java-queries` 1.12.2, manual Java extraction and the unmodified `java/ssrf` query reproduced the `PublicWebFetcher.java:139` finding on base `30144d8`; it reported no `PublicWebFetcher` finding with this patch. The separate `TenantConnectionPolicy.java:32` finding remains in both scans. GitHub must run its own scan after the patch is pushed; this local result does not close an alert remotely.
