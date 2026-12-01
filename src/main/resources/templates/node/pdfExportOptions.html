@@ -1,12 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.w3.org/1999/xhtml" layout:decorate="~{_layout}">
-<head><title th:text="#{pdf.options.title}"></title></head>
+<head><title th:text="${officeExport == true} ? #{document.options.title} : #{pdf.options.title}"></title></head>
 <body><section layout:fragment="content">
-<h1 th:text="#{pdf.options.title}"></h1><p data-inline-symbols th:text="${nodeName}"></p>
+<h1 th:text="${officeExport == true} ? #{document.options.title} : #{pdf.options.title}"></h1><p data-inline-symbols th:text="${nodeName}"></p>
 <p class="text-muted" th:text="#{pdf.options.remember}"></p>
 <div class="card"><div class="card-body">
-<form th:action="${includeDescendants == true} ? @{/nodes/pdf/{id}/subtree(id=${nodeId})} : @{/nodes/pdf/{id}(id=${nodeId})}" method="post">
+<form th:action="${officeExport == true} ? (${includeDescendants == true} ? @{/nodes/document/{id}/subtree(id=${nodeId})} : @{/nodes/document/{id}(id=${nodeId})}) : (${includeDescendants == true} ? @{/nodes/pdf/{id}/subtree(id=${nodeId})} : @{/nodes/pdf/{id}(id=${nodeId})})" method="post">
 <input type="hidden" name="_tenantView" th:value="${tenantViewToken}">
+<div th:if="${officeExport == true}" class="mb-3">
+<label for="format" class="form-label" th:text="#{document.options.format}"></label>
+<select class="form-select" id="format" name="format">
+<option value="docx" th:selected="${officeFormat == 'docx'}">Word (.docx)</option>
+<option value="odt" th:selected="${officeFormat == 'odt'}">LibreOffice Writer (.odt)</option>
+</select><p class="form-text" th:text="#{document.options.help}"></p></div>
 <div class="row g-3 mb-3">
 <div class="col-sm-6"><label class="form-label" for="paper" th:text="#{pdf.options.paper}"></label>
 <select class="form-select" id="paper" name="paper"><option value="A4" th:selected="${options.paper == 'A4'}">A4</option><option value="Letter" th:selected="${options.paper == 'Letter'}">Letter</option></select></div>
@@ -20,7 +26,7 @@
 <p class="form-text" th:text="#{pdf.options.linkedHelp}"></p></div>
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="colors" id="colors" value="true" th:checked="${options.colors}"><label class="form-check-label" for="colors" th:text="#{pdf.options.colors}"></label></div>
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="nodeTitle" id="nodeTitle" value="true" th:checked="${options.nodeTitle}"><label class="form-check-label" for="nodeTitle" th:text="#{pdf.options.nodeTitle}"></label></div>
-<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="outline" id="outline" value="true" th:checked="${options.outline}"><label class="form-check-label" for="outline" th:text="#{pdf.options.outline}"></label></div>
+<div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="outline" id="outline" value="true" th:checked="${options.outline}"><label class="form-check-label" for="outline" th:text="${officeExport == true} ? #{document.options.outline} : #{pdf.options.outline}"></label></div>
 <div th:if="${includeDescendants == true}" class="form-check mb-2"><input class="form-check-input" type="checkbox" name="contents" id="contents" value="true" th:checked="${contents}"><label class="form-check-label" for="contents" th:text="#{pdf.options.contents}"></label></div>
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="filenameHeader" id="filenameHeader" value="true" th:checked="${options.filenameHeader}"><label class="form-check-label" for="filenameHeader" th:text="#{pdf.options.filenameHeader}"></label></div>
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="pageNumbers" id="pageNumbers" value="true" th:checked="${options.pageNumbers}"><label class="form-check-label" for="pageNumbers" th:text="#{pdf.options.pageNumbers}"></label></div>
@@ -34,6 +40,6 @@
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="sourceName" id="sourceName" value="true" th:checked="${options.sourceName}"><label class="form-check-label" for="sourceName" th:text="#{pdf.options.sourceName}"></label></div>
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="sourceAddress" id="sourceAddress" value="true" th:checked="${options.sourceAddress}"><label class="form-check-label" for="sourceAddress" th:text="#{pdf.options.sourceAddress}"></label></div>
 <p class="form-text" th:text="#{pdf.options.metadataHelp}"></p>
-<button type="submit" class="btn btn-primary" th:text="#{pdf.options.download}"></button>
+<button type="submit" class="btn btn-primary" th:text="${officeExport == true} ? #{document.options.download} : #{pdf.options.download}"></button>
 <a class="btn btn-outline-secondary" th:href="@{/nodes/{id}(id=${nodeId},_tenantView=${tenantViewToken})}" th:text="#{pdf.options.back}"></a>
 </form></div></div></section></body></html>

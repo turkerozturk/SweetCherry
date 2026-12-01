@@ -14,7 +14,7 @@ public class NodePdfExportService {
     private final NodeService nodes;
     private final RichTextRenderingService richText;
     private final NodePdfRenderer renderer;
-    // One PDF at a time per application; avoids concurrent large render jobs on Raspberry Pi.
+    // One PDF/Word/Writer export at a time; avoids concurrent large render jobs on Raspberry Pi.
     private final java.util.concurrent.Semaphore permit = new java.util.concurrent.Semaphore(1);
     public NodePdfExportService(ChildrenService children, NodeService nodes, RichTextRenderingService richText, NodePdfRenderer renderer) {
         this.children = children; this.nodes = nodes; this.richText = richText; this.renderer = renderer;
@@ -60,6 +60,19 @@ public class NodePdfExportService {
     @Transactional(readOnly = true)
     public Export export(long occurrenceId, PdfExportOptions options, PdfSourceMetadata.Source source,
             com.turkerozturk.richtext.experimental.PdfObjectSelection objects) {
+        return exportDocument(occurrenceId, options, source, objects, renderer::render);
+    }
+
+    @Transactional(readOnly = true)
+    public Export exportOffice(long occurrenceId, PdfExportOptions options, PdfSourceMetadata.Source source,
+            com.turkerozturk.richtext.experimental.PdfObjectSelection objects, OfficeFormat format) {
+        return exportDocument(occurrenceId, options, source, objects,
+                document -> OfficeDocumentRenderer.render(document, options, format));
+    }
+
+    private Export exportDocument(long occurrenceId, PdfExportOptions options, PdfSourceMetadata.Source source,
+            com.turkerozturk.richtext.experimental.PdfObjectSelection objects,
+            java.util.function.Function<org.w3c.dom.Document, byte[]> output) {
         if (!permit.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
         try {
             var occurrence = children.findById(occurrenceId);
@@ -82,7 +95,7 @@ public class NodePdfExportService {
             var linked = linkedContents(options, objects);
             if (linked != null && "custom-colors".equals(node.getSyntax())) html = linked.expand(html, contentId);
             if (!"custom-colors".equals(node.getSyntax())) html = "<div data-symbols-skip>" + html + "</div>";
-            return new Export(node.getName(), renderer.render(new NodePdfDocument(limits).prepare(node.getName(), html, contentId, options, source, PdfFilename.create(node.getName(), occurrenceId),node.getIsRichText())));
+            return new Export(node.getName(), output.apply(new NodePdfDocument(limits).prepare(node.getName(), html, contentId, options, source, PdfFilename.create(node.getName(), occurrenceId),node.getIsRichText())));
         } finally { permit.release(); }
     }
 
@@ -97,6 +110,20 @@ public class NodePdfExportService {
     public Export exportSubtree(long occurrenceId, PdfExportOptions options,
             PdfSourceMetadata.Source source, boolean contents, String contentsTitle,
             com.turkerozturk.richtext.experimental.PdfObjectSelection objects) {
+        return exportSubtreeDocument(occurrenceId, options, source, contents, contentsTitle, objects, renderer::render);
+    }
+
+    @Transactional(readOnly = true)
+    public Export exportOfficeSubtree(long occurrenceId, PdfExportOptions options, PdfSourceMetadata.Source source,
+            boolean contents, String contentsTitle,
+            com.turkerozturk.richtext.experimental.PdfObjectSelection objects, OfficeFormat format) {
+        return exportSubtreeDocument(occurrenceId, options, source, contents, contentsTitle, objects,
+                document -> OfficeDocumentRenderer.render(document, options, format));
+    }
+
+    private Export exportSubtreeDocument(long occurrenceId, PdfExportOptions options, PdfSourceMetadata.Source source,
+            boolean contents, String contentsTitle, com.turkerozturk.richtext.experimental.PdfObjectSelection objects,
+            java.util.function.Function<org.w3c.dom.Document, byte[]> output) {
         if (!permit.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
         try {
             var root = children.findById(occurrenceId);
@@ -146,7 +173,7 @@ public class NodePdfExportService {
                 var list = byParent.getOrDefault(occurrence.getNodeId(), java.util.List.of());
                 for (int n = list.size() - 1; n >= 0; n--) stack.push(new Pending(list.get(n), pending.depth() + 1));
             }
-            return new Export(parts.get(0).title(), renderer.render(new SubtreePdfDocument(limits)
+            return new Export(parts.get(0).title(), output.apply(new SubtreePdfDocument(limits)
                     .prepare(parts, options, source, contents, contentsTitle)));
         } finally { permit.release(); }
     }
