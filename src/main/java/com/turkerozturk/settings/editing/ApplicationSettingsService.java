@@ -44,6 +44,9 @@ public class ApplicationSettingsService {
         new Setting("myapp.file-preview.max-entries","number","1000",2000),
         new Setting("myapp.reminders.enabled","boolean","true",0),
         new Setting("myapp.web-bookmarks-enabled","boolean","true",0),
+        new Setting("myapp.web-import.user-agent","useragent","",1024),
+        new Setting("myapp.web-bookmarks.allow-local","boolean","true",0),
+        new Setting("myapp.web-bookmarks.file-root","localdir","",0),
         new Setting("myapp.reminders.alarms-enabled","boolean","true",0),
         new Setting("myapp.reminders.sound-enabled","boolean","true",0),
         new Setting("myapp.word-preview.max-characters","number","200000",1000000),
@@ -184,9 +187,10 @@ public class ApplicationSettingsService {
     public static long minimum(Setting setting){return setting.type().equals("nonnegative")?0:setting.type().equals("width")?20:setting.type().equals("treefont")?10:setting.type().equals("auditlimit")?1000000:1;}
     public static List<String> choices(Setting setting){return switch(setting.type()){case "treedatesource" -> List.of("created","modified");case "theme" -> List.of("light","dark");case "language" -> List.of("","en","tr");case "weekday" -> List.of("MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY");default -> List.of();};}
     private static void validate(Setting setting,String value){
-        if(value==null||value.length()>160||value.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("invalid");
+        if(value==null||value.length()>(setting.type().equals("useragent")?1024:160)||value.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("invalid");
         switch(setting.type()) {
-            case "localdir" -> {if(value.length()>160||value.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("invalid");}
+            case "useragent" -> com.turkerozturk.richtext.editing.WebFetchPreferences.validate(value);
+            case "localdir" -> {if(value.length()>(setting.type().equals("useragent")?1024:160)||value.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("invalid");}
             case "color" -> {if(!NodeBackgroundAdvice.valid(value))throw new IllegalArgumentException("invalid");}
             case "boolean" -> {if(!value.equals("true")&&!value.equals("false"))throw new IllegalArgumentException("invalid");}
             case "number","nonnegative","width","treefont","auditlimit" -> {if(!value.matches("0|[1-9][0-9]*")||Long.parseLong(value)<minimum(setting)||Long.parseLong(value)>setting.maximum())throw new IllegalArgumentException("invalid");}

@@ -22,7 +22,7 @@ class WebBookmarkTemplateTest {
    var context=new WebContext(JakartaServletWebApplication.buildApplication(servlet).buildExchange(request,new MockHttpServletResponse()),Locale.forLanguageTag(language));
    var node=mock(Node.class);when(node.getNodeId()).thenReturn(9L);when(node.getName()).thenReturn("https://example.org/?a=1&b=2#part");when(node.getSyntax()).thenReturn("plain-text");when(node.isContentEmpty()).thenReturn(true);when(node.getBreadcrumbs()).thenReturn(new LinkedHashMap<>());
    when(node.getNodeIcon()).thenReturn(com.turkerozturk.helpers.NodeIcon.OTHER);
-   context.setVariable("node",node);context.setVariable("requestedNodeId",9L);context.setVariable("tenantViewToken","current");context.setVariable("webBookmarkUrl",node.getName());context.setVariable("canDeleteNode",false);context.setVariable("isSharedNode",false);context.setVariable("childNodes",List.of());context.setVariable("tenantNames",List.of());context.setVariable("_csrf",new DefaultCsrfToken("X-CSRF-TOKEN","_csrf","csrf"));
+   context.setVariable("node",node);context.setVariable("requestedNodeId",9L);context.setVariable("tenantViewToken","current");context.setVariable("webBookmarkUrl",node.getName());context.setVariable("webBookmarkSource",node.getName());context.setVariable("canDeleteNode",false);context.setVariable("isSharedNode",false);context.setVariable("childNodes",List.of());context.setVariable("tenantNames",List.of());context.setVariable("_csrf",new DefaultCsrfToken("X-CSRF-TOKEN","_csrf","csrf"));
    for(String template:List.of("node/treeContentFragment","node/mobileReader")){
     var html=engine.process(template,context);var page=org.jsoup.Jsoup.parse(html);var frame=page.selectFirst("iframe[data-web-bookmark-frame]");
     assertThat(frame).isNotNull();assertThat(frame.hasAttr("sandbox")).isTrue();assertThat(frame.attr("sandbox")).isEmpty();assertThat(frame.hasAttr("src")).isFalse();assertThat(frame.attr("referrerpolicy")).isEqualTo("no-referrer");
@@ -31,7 +31,13 @@ class WebBookmarkTemplateTest {
     var source=page.selectFirst(".node-web-bookmark-open");assertThat(source.attr("href")).isEqualTo(node.getName());assertThat(source.attr("target")).isEqualTo("_blank");assertThat(source.attr("rel")).contains("noopener","noreferrer");assertThat(source.selectFirst("img").attr("src")).endsWith("/ct_link_website.png");
     assertThat(source.parent().children().last()).isSameAs(source);assertThat(html).doesNotContain("??webBookmark.");
    }
-   context.setVariable("webBookmarkUrl",null);var normal=org.jsoup.Jsoup.parse(engine.process("node/treeContentFragment",context));assertThat(normal.select("[data-web-bookmark],.node-web-bookmark-open")).isEmpty();assertThat(normal.select(".node-empty-content")).hasSize(1);
+   context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",node.getName());context.setVariable("canDeleteNode",true);when(node.isContentEmpty()).thenReturn(false);when(node.getTxt()).thenReturn("Stored content");
+   for(String template:List.of("node/treeContentFragment","node/mobileReader")){
+    var savedHtml=engine.process(template,context);var savedPage=org.jsoup.Jsoup.parse(savedHtml);assertThat(savedPage.select("[data-web-bookmark]")).isEmpty();
+    var refresh=savedPage.selectFirst("[data-web-refresh]");assertThat(refresh).isNotNull();assertThat(refresh.attr("action")).isEqualTo("/nodes/web-bookmarks/9/refresh");assertThat(refresh.text()).contains(language.equals("tr")?"URL’den güncelle":"Update from URL");assertThat(savedHtml).doesNotContain("??webBookmark.");
+   }
+   context.setVariable("canDeleteNode",false);when(node.isContentEmpty()).thenReturn(true);
+   context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",null);var normal=org.jsoup.Jsoup.parse(engine.process("node/treeContentFragment",context));assertThat(normal.select("[data-web-bookmark],.node-web-bookmark-open")).isEmpty();assertThat(normal.select(".node-empty-content")).hasSize(1);
   }
  }
 }

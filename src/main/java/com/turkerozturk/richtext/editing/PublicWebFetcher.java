@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 class PublicWebFetcher {
     @FunctionalInterface interface AddressLookup { InetAddress[] resolve(String host) throws UnknownHostException; }
     private final AddressLookup lookup;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private WebFetchPreferences preferences;
     PublicWebFetcher() { this(InetAddress::getAllByName); }
     PublicWebFetcher(AddressLookup lookup) { this.lookup = Objects.requireNonNull(lookup); }
     static final class Budget {
@@ -74,16 +75,50 @@ class PublicWebFetcher {
         };
     }
     Resource fetch(String value,int limit,long deadline,Budget budget) throws IOException {
-        URI uri=allowedUri(value);
+        URI uri=targetUri(value);
+        if(System.nanoTime()>deadline)throw new Problem("timeout");
+        if(uri.getScheme().equalsIgnoreCase("file")||uri.getScheme().equalsIgnoreCase("ftp"))return localResource(uri,limit,deadline,budget);
         for(int redirects=0;redirects<=4;redirects++) {
             if(System.nanoTime()>deadline)throw new Problem("timeout");
             // Resolve and validate again at every redirect, including redirects to the same host.
-            DnsResolver dns = checkedDns(uri.getHost(), lookup);
+            DnsResolver dns = targetDns(uri.getHost());
             Resource result = request(uri, dns, limit, deadline, budget);
             if(!result.type().equals("redirect"))return result;
-            uri=allowedUri(result.uri().toString());
+            uri=targetUri(result.uri().toString());
+            if(!Set.of("http","https").contains(uri.getScheme().toLowerCase(Locale.ROOT)))throw new Problem("url");
         }
         throw new Problem("network");
+    }
+    static URI targetUri(String value){return WebFetchPreferences.scope()==null?allowedUri(value):WebFetchPreferences.bookmarkUri(value);}
+    private DnsResolver targetDns(String host)throws UnknownHostException{
+        var scope=WebFetchPreferences.scope();
+        if(scope==null||!scope.local())return checkedDns(host,lookup);
+        return pinnedDns(host,h->{var addresses=lookup.resolve(h).clone();for(var address:addresses)
+            if(address==null||!(publicAddress(address)||address.isLoopbackAddress()||address.isSiteLocalAddress()||(address.getAddress().length==16&&(address.getAddress()[0]&254)==252)))throw new Problem("blocked");
+            return addresses;});
+    }
+    private static DnsResolver pinnedDns(String host,AddressLookup lookup)throws UnknownHostException{
+        var pinned=lookup.resolve(host).clone();if(pinned.length==0)throw new Problem("blocked");
+        return new DnsResolver(){public InetAddress[] resolve(String name)throws UnknownHostException{if(!host.equalsIgnoreCase(name))throw new UnknownHostException();return pinned.clone();}
+            public String resolveCanonicalHostname(String name)throws UnknownHostException{if(!host.equalsIgnoreCase(name))throw new UnknownHostException();return host;}};
+    }
+    private Resource localResource(URI uri,int limit,long deadline,Budget budget)throws IOException{
+        var scope=WebFetchPreferences.scope();if(scope==null)throw new Problem("blocked");
+        java.io.InputStream input;String type;
+        if(uri.getScheme().equalsIgnoreCase("file")){
+            if(scope.root()==null)throw new Problem("blocked");
+            var path=java.nio.file.Path.of(uri).toRealPath();if(!path.startsWith(scope.root())||!java.nio.file.Files.isRegularFile(path))throw new Problem("blocked");
+            if(java.nio.file.Files.size(path)>limit)throw new Problem("large");type=java.nio.file.Files.probeContentType(path);input=java.nio.file.Files.newInputStream(path);
+        }else{
+            var resolver=targetDns(uri.getHost());var address=resolver.resolve(uri.getHost())[0];
+            URI pinned;try{pinned=new URI("ftp",null,address.getHostAddress(),uri.getPort(),uri.getPath(),uri.getQuery(),null);}catch(URISyntaxException invalid){throw new Problem("url");}
+            var connection=pinned.toURL().openConnection(java.net.Proxy.NO_PROXY);connection.setConnectTimeout(8000);connection.setReadTimeout(8000);connection.setUseCaches(false);
+            type=java.net.URLConnection.guessContentTypeFromName(uri.getPath());input=connection.getInputStream();
+        }
+        try(input;var out=new java.io.ByteArrayOutputStream()){
+            byte[] buffer=new byte[8192];int n;while((n=input.read(buffer))!=-1){if(System.nanoTime()>deadline)throw new Problem("timeout");budget.take(n);if(out.size()+n>limit)throw new Problem("large");out.write(buffer,0,n);}
+            return new Resource(out.toByteArray(),uri,type==null?"text/html":type,null);
+        }
     }
     /** One hop only. The connector receives the checked resolver, never a fresh DNS lookup. */
     @SuppressWarnings("deprecation") // Raw response is necessary: never drain an oversized/redirect body.
@@ -95,21 +130,24 @@ class PublicWebFetcher {
         try(var client=HttpClients.custom().setConnectionManager(manager).disableRedirectHandling().disableCookieManagement()
                 .disableAuthCaching().disableAutomaticRetries().disableContentCompression()
                 .setDefaultRequestConfig(RequestConfig.custom().setResponseTimeout(timeout).build())
-                .setUserAgent("SweetCherry web-content import").build()) {
-            var get=new HttpGet(uri);get.setHeader("Accept","text/html,application/xhtml+xml,image/png,image/jpeg");
+                .setUserAgent(preferences==null?WebFetchPreferences.browserAgent():preferences.agent()).build()) {
+            var get=new HttpGet(uri);get.setHeader("Accept","text/html,application/xhtml+xml,image/png,image/jpeg,image/webp,image/gif,image/*;q=0.8");
             try(var response=client.execute(get)) {
-                try { return readResponse(response,uri,limit,deadline,budget); }
+                try { return readResponse(response,uri,limit,deadline,budget,WebFetchPreferences.scope()!=null); }
                 finally { response.close(org.apache.hc.core5.io.CloseMode.IMMEDIATE); }
             }
         }
     }
     static Resource readResponse(org.apache.hc.core5.http.ClassicHttpResponse response,URI current,int limit,long deadline,Budget budget) throws IOException {
 
+        return readResponse(response,current,limit,deadline,budget,false);
+    }
+    static Resource readResponse(org.apache.hc.core5.http.ClassicHttpResponse response,URI current,int limit,long deadline,Budget budget,boolean bookmark) throws IOException {
         int code=response.getCode();
         if(Set.of(301,302,303,307,308).contains(code)) {
             var location=response.getFirstHeader("Location");
             if(location==null)throw new Problem("network");
-            return new Resource(null,allowedUri(current.resolve(location.getValue()).toString()),"redirect",null);
+            return new Resource(null,bookmark?WebFetchPreferences.bookmarkUri(current.resolve(location.getValue()).toString()):allowedUri(current.resolve(location.getValue()).toString()),"redirect",null);
         }
         if(code!=200 || response.getEntity()==null)throw new Problem("network");
         var entity=response.getEntity();
@@ -118,7 +156,7 @@ class PublicWebFetcher {
         if(encoding!=null && !encoding.getValue().equalsIgnoreCase("identity"))throw new Problem("type");
         var header=response.getFirstHeader("Content-Type");
         var type=header==null?null:ContentType.parse(header.getValue());
-        if(type==null || !Set.of("text/html","application/xhtml+xml","image/png","image/jpeg").contains(type.getMimeType()))throw new Problem("type");
+        if(type==null || (!Set.of("text/html","application/xhtml+xml","text/plain","application/xml","text/xml","application/rss+xml","application/atom+xml","application/octet-stream").contains(type.getMimeType())&&!RasterImageNormalizer.MIME_TYPES.contains(type.getMimeType())))throw new Problem("type");
         try(var out=new java.io.ByteArrayOutputStream()) {
             var in=entity.getContent();
             byte[] buffer=new byte[8192];int n;

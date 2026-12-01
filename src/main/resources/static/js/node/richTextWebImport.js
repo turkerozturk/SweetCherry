@@ -17,7 +17,7 @@
         apply.disabled=true;items=null;preview.textContent='';status.textContent=dialog.dataset.loading;load.disabled=true;
         try {
             let parsed;try{parsed=new URL(url.value.trim());}catch(_){throw new Error('url');}
-            if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password)throw new Error('url');
+            if(!['http:','https:','ftp:','file:','rss:','feed:'].includes(parsed.protocol)||parsed.username||parsed.password)throw new Error('url');
             const data=new URLSearchParams({url:parsed.href,_tenantView:window.richEditorTenant||''});
             const csrf=form.querySelector('input[name="_csrf"]');if(csrf)data.set(csrf.name,csrf.value);
             const response=await fetch(dialog.dataset.endpoint,{method:'POST',body:data,credentials:'same-origin',redirect:'error',signal:request.signal});

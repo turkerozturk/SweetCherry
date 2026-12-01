@@ -23,3 +23,5 @@ html[data-tree-layout-compact="true"] .tree-workspace-page .workspace-toolbar .b
 html[data-tree-layout-compact="true"] .tree-workspace-page .workspace-toolbar .btn:not(.dropdown-item) > span,
 html[data-tree-layout-compact="true"] .tree-workspace-page .workspace-toolbar [data-toolbar-item="move"] > span:not([role="status"]) {display:none}
 html.sc-split-embedded #tree-layout-open,html.sc-split-embedded #tree-reading-layout {display:none}
+
+html[data-tree-layout-compact="true"] .node-web-refresh-form button > span {display:none}

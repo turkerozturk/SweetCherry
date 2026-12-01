@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiresTenant
 @PreAuthorize("hasRole('ADMIN')")
 public class WebContentImportController {
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private WebFetchPreferences preferences;
     private final RichTextEditingService editing;
     private final WebContentImportService importer;
     @Value("${myapp.web-import-enabled:true}") private boolean enabled=true;
@@ -18,7 +19,9 @@ public class WebContentImportController {
     public WebContentImportService.Result load(@PathVariable long id,@RequestParam String url) {
         if(!enabled)throw new PublicWebFetcher.Problem("disabled");
         editing.open(id); // ADMIN + selected tenant + writable CTB/node, same checks as the editor.
-        return importer.load(url);
+        if(preferences==null)return importer.load(url);
+        try(var scope=preferences.bookmark()){return importer.load(url);}
+        catch(RuntimeException error){throw error;}catch(Exception error){throw new PublicWebFetcher.Problem("network");}
     }
     @PostMapping("/nodes/richtext/import/{id}/clipboard")
     public WebContentImportService.Result clipboard(@PathVariable long id,@RequestParam String html) {

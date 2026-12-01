@@ -19,7 +19,29 @@
             }catch(error){if(root.isConnected&&!controller.signal.aborted&&controller===state.controller)state.status.textContent=state.stale?root.dataset.stale:root.dataset.error;}
             finally{if(controller===state.controller)state.button.disabled=state.stale===true;}
         }
+        function refreshButtons(){
+            for(const form of doc.querySelectorAll('[data-web-refresh]')){
+                if(form.dataset.bound)continue;form.dataset.bound='true';
+                form.addEventListener('submit',async event=>{
+                    event.preventDefault();if(form.dataset.busy==='true'||!win.confirm(form.dataset.confirm))return;
+                    form.dataset.busy='true';const button=form.querySelector('button'),status=form.querySelector('[data-web-refresh-status]');button.disabled=true;status.textContent=form.dataset.loading;
+                    try{
+                        const response=await win.fetch(form.dataset.source,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
+                        if(!response.ok)throw Error();const source=await response.json();
+                        const data=new URLSearchParams(new win.FormData(form));data.set('revision',source.revision);data.set('confirmed','true');
+                        const saved=await win.fetch(form.action,{method:'POST',body:data,credentials:'same-origin',redirect:'error',headers:{Accept:'application/json',...(data.get('_csrf')?{'X-CSRF-TOKEN':data.get('_csrf')}:{} )}});
+                        if(!saved.ok||!(saved.headers.get('Content-Type')||'').includes('application/json'))throw Error();
+                        const result=await saved.json();if(result.saved!==true)throw Error();
+                        if(!form.isConnected)return;
+                        if(result.skippedImages>0)win.alert?.(form.dataset.skipped.replace('{count}',String(result.skippedImages)));
+                        const id=form.action.match(/web-bookmarks\/(\d+)/)?.[1];
+                        if(id&&win.SweetCherryWorkspace)await win.SweetCherryWorkspace.select(id);else win.location.reload();
+                    }catch(_){status.textContent=form.dataset.error;}finally{form.dataset.busy='false';if(form.isConnected)button.disabled=false;}
+                });
+            }
+        }
         function scan(){
+            refreshButtons();
             for(const [root,state] of states)if(!root.isConnected){state.controller?.abort();states.delete(root);}
             for(const root of doc.querySelectorAll('[data-web-bookmark]')){
                 if(states.has(root))continue;

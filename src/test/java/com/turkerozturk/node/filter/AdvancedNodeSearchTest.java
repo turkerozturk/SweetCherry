@@ -17,6 +17,10 @@ class AdvancedNodeSearchTest {
  }
  @AfterEach void close()throws Exception{connection.close();}
  private List<Long> ids(FormSearch f)throws Exception{return AdvancedNodeSearch.search(connection,f).stream().map(n->n.getNodeId()).toList();}
+ @Test void fileUrlNotesAreIncludedWithoutReadingTheFilesystem()throws Exception{
+  try(var q=connection.createStatement()){q.execute("UPDATE node SET name='file:///not-an-existing-file.html',txt='',is_ro=1 WHERE node_id=2");q.execute("PRAGMA query_only=ON");}
+  var form=new FormSearch();form.setUrlContentsOnly(true);assertThat(ids(form)).containsExactly(2L);
+ }
  @Test void urlContentsRequireProtocolReadOnlyAndEmptyTextIncludingSharedOccurrences()throws Exception{
   var protocols=List.of("https://","HTTP://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://");
   try(var q=connection.prepareStatement("INSERT INTO node VALUES(?, ?, ?, '', 'plain-text', ?, 0, 1, 2)");var c=connection.prepareStatement("INSERT INTO children VALUES(?,2,0)")){

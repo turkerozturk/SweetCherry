@@ -1,0 +1,1 @@
+(()=>{const box=document.getElementById('contentReadOnly'),icon=document.querySelector('[data-readonly-icon]');if(!box||!icon)return;box.addEventListener('change',()=>{icon.classList.toggle('fa-lock',box.checked);icon.classList.toggle('fa-lock-open',!box.checked);});})();

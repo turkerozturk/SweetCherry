@@ -5,7 +5,7 @@ function setup(fetcher){
  const frame={attrs:{sandbox:'allow-scripts'},hidden:true,setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this[k];}},status={},button={listeners:{},addEventListener(k,v){this.listeners[k]=v;}};
  const root={isConnected:true,dataset:{endpoint:'/nodes/web-bookmarks/9',tenantView:'current',loading:'Loading',error:'Error',stale:'Stale'},querySelector:key=>key==='[data-web-bookmark-frame]'?frame:key==='[data-web-bookmark-status]'?status:button};
  const events={},calls=[];let scan;
- const doc={body:{},querySelectorAll:()=>root.isConnected?[root]:[],addEventListener(k,v){events[k]=v;}};
+ const doc={body:{},querySelectorAll:selector=>selector==='[data-web-bookmark]'&&root.isConnected?[root]:[],addEventListener(k,v){events[k]=v;}};
  const win={document:doc,location:{href:'http://app/tree'},fetch:async(url,options)=>{calls.push({url,options});return fetcher(calls.length,options);},MutationObserver:class{constructor(callback){scan=callback;}observe(){}},addEventListener(k,v){events[k]=v;}};
  install(win);return {root,frame,status,button,events,calls,scan:()=>scan()};
 }

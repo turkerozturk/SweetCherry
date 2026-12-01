@@ -13,7 +13,7 @@ class WebBookmarkTest {
         var n=node();assertThat(WebBookmarkService.destination(n)).isEqualTo(n.getName());
         n.setReadOnly(false);assertThat(WebBookmarkService.destination(n)).isNull();n.setReadOnly(true);
         n.setTxt("Keep this content");assertThat(WebBookmarkService.destination(n)).isNull();n.setTxt("");
-        for(String value:List.of("Normal name","javascript:alert(1)","https://user:pass@example.org/","https://example.org:8080/","https://example.org/a b")){n.setName(value);assertThat(WebBookmarkService.destination(n)).isNull();}
+        for(String value:List.of("Normal name","javascript:alert(1)","https://user:pass@example.org/","https://example.org/a b")){n.setName(value);assertThat(WebBookmarkService.destination(n)).isNull();}
         n=node();n.setSyntax("custom-colors");n.setTxt("<node><rich_text>\n</rich_text></node>");assertThat(WebBookmarkService.destination(n)).isNotNull();
         n.setHasImage(true);assertThat(WebBookmarkService.destination(n)).isNull();n.setHasImage(false);n.setHasTable(true);assertThat(WebBookmarkService.destination(n)).isNull();n.setHasTable(false);n.setHasCodeBox(true);assertThat(WebBookmarkService.destination(n)).isNull();
     }

@@ -49,7 +49,7 @@ public class AdvancedNodeSearch {
    predicates.add("(COALESCE(n.is_ro,0) & 1)<>0");
    predicates.add("TRIM(REPLACE(REPLACE(REPLACE(COALESCE(n.txt,''), ?, ''), ?, ''), ?, ''))=''");
    values.add("\t");values.add("\r");values.add("\n");
-   var protocols=List.of("http://","https://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://");
+   var protocols=List.of("http://","https://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://","file:");
    predicates.add("("+String.join(" OR ",Collections.nCopies(protocols.size(),"LOWER(COALESCE(n.name,'')) LIKE ?"))+")");
    protocols.forEach(prefix->values.add(prefix+"%"));
   }

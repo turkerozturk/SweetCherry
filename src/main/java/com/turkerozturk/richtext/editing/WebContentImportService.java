@@ -37,6 +37,14 @@ public class WebContentImportService {
         long deadline=System.nanoTime()+30_000_000_000L;
         var budget=new Budget();
         var page=fetcher.fetch(url,2_000_000,deadline,budget);
+        if(RasterImageNormalizer.MIME_TYPES.contains(page.type())){
+            var image=RasterImageNormalizer.normalize(page.bytes(),uploads.fileBytes());
+            return new Result("",page.uri().toString(),"<img data-import-image=\"image0\">",Map.of("image0","data:image/png;base64,"+Base64.getEncoder().encodeToString(image.bytes())),0);
+        }
+        if(Set.of("text/plain","application/xml","text/xml","application/rss+xml","application/atom+xml").contains(page.type())){
+            var plain=Jsoup.parseBodyFragment("");plain.body().appendElement("pre").text(new String(page.bytes(),page.charset()==null?java.nio.charset.StandardCharsets.UTF_8:java.nio.charset.Charset.forName(page.charset())));
+            return new Result("",page.uri().toString(),plain.body().html(),Map.of(),0);
+        }
         if(!Set.of("text/html","application/xhtml+xml").contains(page.type()))throw new Problem("type");
         var doc=Jsoup.parse(new java.io.ByteArrayInputStream(page.bytes()),page.charset(),page.uri().toString());
         // Ignore a remote <base>: references belong to the page actually fetched.

@@ -25,7 +25,7 @@
 <div class="form-check"><input id="underline" class="form-check-input" type="checkbox" name="underline" value="true" th:checked="${node.underline}"><input type="hidden" name="underline" value="false"><label class="form-check-label" for="underline" th:text="#{node.properties.underline}"></label></div>
 <div class="form-check"><input id="strikethrough" class="form-check-input" type="checkbox" name="strikethrough" value="true" th:checked="${node.strikethrough}"><input type="hidden" name="strikethrough" value="false"><label class="form-check-label" for="strikethrough" th:text="#{node.properties.strikethrough}"></label></div>
 
-<div class="form-check"><input id="contentReadOnly" class="form-check-input" type="checkbox" name="contentReadOnly" value="true" th:checked="${contentReadOnly}"><label class="form-check-label" for="contentReadOnly" th:text="#{node.properties.readOnly}"></label></div>
+<div class="form-check"><input id="contentReadOnly" class="form-check-input" type="checkbox" name="contentReadOnly" value="true" th:checked="${contentReadOnly}"><label class="form-check-label" for="contentReadOnly"><i class="fas" th:classappend="${contentReadOnly ? 'fa-lock' : 'fa-lock-open'}" data-readonly-icon aria-hidden="true"></i> <span th:text="#{node.properties.readOnly}"></span></label></div>
 </div></div>
 <fieldset class="col-md-6"><legend class="fs-6" th:text="#{node.properties.type}"></legend>
 <div class="form-check"><input id="typeRichText" class="form-check-input" type="radio" name="nodeType" value="RICH_TEXT" th:checked="${nodeType.name() == 'RICH_TEXT'}" th:disabled="${nodeType.name() != 'RICH_TEXT' or syntaxLocked}"><label class="form-check-label" for="typeRichText" th:text="#{node.type.richText}"></label></div>
@@ -75,4 +75,4 @@
 </section>
 <section layout:fragment="pageSpecificJsScripts"><script defer th:src="@{/js/icon-picker.js}"></script><script defer th:src="@{/js/node/tags.js}"></script>
 <script defer th:src="@{/js/node/propertySyntaxPicker.js}"></script><script defer th:src="@{/js/node/propertyTypeConversion.js}"></script>
-</section></body></html>
+<script defer th:src="@{/js/node/nodeReadOnlyIcon.js}"></script></section></body></html>

@@ -38,6 +38,27 @@ class NodeTypeConversionTest {
         try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT syntax,is_richtxt,txt FROM node WHERE node_id=2")){assertThat(r.next()).isTrue();assertThat(r.getString(1)).isEqualTo("custom-colors");assertThat(r.getLong(2)&1).isEqualTo(1);assertThat(r.getString(3)).startsWith("<node>");}
         try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT COUNT(*) FROM image WHERE node_id=2")){assertThat(r.next()).isTrue();assertThat(r.getInt(1)).isEqualTo(2);}
     }
+    @Autowired com.turkerozturk.richtext.editing.WebBookmarkSnapshotService snapshots;
+    @Autowired com.turkerozturk.richtext.editing.RichTextEditingService editor;
+    @Test void confirmedUrlSnapshotsKeepLocksTitlesAndSharedReferencesAndRejectStaleWrites()throws Exception{
+        sql("UPDATE node SET name='http://localhost:8090/page',is_ro=1,is_richtxt="+((7L<<27)|3L)+" WHERE node_id=2");
+        var before=snapshots.source(11);
+        var bitmap=new java.awt.image.BufferedImage(2,2,java.awt.image.BufferedImage.TYPE_INT_RGB);var bytes=new java.io.ByteArrayOutputStream();javax.imageio.ImageIO.write(bitmap,"png",bytes);
+        var imported=new com.turkerozturk.richtext.editing.WebContentImportService.Result("Page",before.url(),"<p><b>Türkçe 😀</b></p><img data-import-image='image0'><table><tr><th>Heading</th></tr><tr><td>Cell</td></tr></table>",Map.of("image0","data:image/png;base64,"+Base64.getEncoder().encodeToString(bytes.toByteArray())),0);
+        snapshots.save(11,before.revision(),imported);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT name,txt,is_ro,is_richtxt,has_image,has_table,has_codebox,ts_lastsave FROM node WHERE node_id=2")){
+            assertThat(r.next()).isTrue();assertThat(r.getString(1)).isEqualTo(before.url());assertThat(new com.turkerozturk.richtext.experimental.RichTextXmlReader().read(r.getString(2)).runs().stream().map(run->run.text()).collect(java.util.stream.Collectors.joining())).contains("Türkçe 😀");assertThat(r.getLong(3)).isEqualTo(1);assertThat(r.getLong(4)&(7L<<27)).isEqualTo(7L<<27);assertThat(r.getInt(5)).isEqualTo(1);assertThat(r.getInt(6)).isEqualTo(1);assertThat(r.getInt(7)).isZero();assertThat(r.getLong(8)).isGreaterThan(100);
+        }
+        assertThatThrownBy(()->editor.open(2)).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThatThrownBy(()->snapshots.save(11,before.revision(),imported)).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        var revision=snapshots.source(2).revision();
+        sql("CREATE TRIGGER refuse_web_table BEFORE INSERT ON grid BEGIN SELECT RAISE(ABORT,'test failure'); END");
+        assertThatThrownBy(()->snapshots.save(2,revision,imported)).isInstanceOf(RuntimeException.class);
+        assertThat(snapshots.source(2).revision()).isEqualTo(revision);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT (SELECT COUNT(*) FROM image WHERE node_id=2),(SELECT COUNT(*) FROM grid WHERE node_id=2),(SELECT master_id FROM children WHERE node_id=11)")){
+            assertThat(r.next()).isTrue();assertThat(r.getInt(1)).isEqualTo(1);assertThat(r.getInt(2)).isEqualTo(1);assertThat(r.getLong(3)).isEqualTo(2);
+        }
+    }
     @Test void titleStylesPersistWithoutChangingTextObjectsOrSharedReferences()throws Exception {
         service.update(2,"Styled",true,TitleColor.RED,NodeIcon.CT_HOME,false,null,null,null,null,null,
                 false,null,true,true,true);

@@ -341,7 +341,7 @@ public class RichTextEditingService {
     }
 
     /** Covers the source content/type and flags so a stale editor cannot silently overwrite changes. */
-    private String revision(Node node, List<Stored> objects) {
+    String revision(Node node, List<Stored> objects) {
         try {
             String source = node.getSyntax() + "\u0000" + node.getTxt() + "\u0000" + node.getIsRichText() + "\u0000" + node.getIsReadOnly16bit();
             var digest = MessageDigest.getInstance("SHA-256");

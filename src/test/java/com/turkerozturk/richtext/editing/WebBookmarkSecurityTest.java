@@ -31,15 +31,33 @@ class WebBookmarkSecurityTest {
    mvc.perform(get(url).session(session).param("_tenantView","current").with(anonymous())).andExpect(status().is3xxRedirection());verifyNoInteractions(service);
    mvc.perform(get(url).session(session).param("_tenantView","current").param("url","http://127.0.0.1/").with(user("reader").roles("USER"))).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store"));verify(service).load(55);clearInvocations(service);
    mvc.perform(post(url).session(session).param("_tenantView","current").with(user("reader").roles("USER")).with(csrf())).andExpect(status().isMethodNotAllowed());
+   var snapshots=context.getBean(WebBookmarkSnapshotService.class);when(snapshots.source(55)).thenReturn(new WebBookmarkSnapshotService.Source("https://example.org","revision"));
+   mvc.perform(post(url+"/refresh").session(session).param("_tenantView","current").param("revision","revision").param("confirmed","true").with(user("reader").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+   mvc.perform(post(url+"/refresh").session(session).param("_tenantView","current").param("revision","revision").param("confirmed","true").with(user("admin").roles("ADMIN"))).andExpect(result->org.assertj.core.api.Assertions.assertThat(result.getResponse().getStatus()).isIn(302,403));
+   mvc.perform(post(url+"/refresh").session(session).param("_tenantView","old").param("revision","revision").param("confirmed","true").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isConflict());
+   mvc.perform(post(url+"/refresh").session(session).param("_tenantView","current").param("revision","revision").param("confirmed","false").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isBadRequest());
+   verifyNoInteractions(snapshots);
+   when(service.download("https://example.org")).thenReturn(new WebContentImportService.Result("Title","https://example.org","<p>Content</p>",java.util.Map.of(),0));
+   mvc.perform(post(url+"/refresh").session(session).param("_tenantView","current").param("revision","revision").param("confirmed","true").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().isOk());verify(snapshots).save(eq(55L),eq("revision"),any());clearInvocations(service);
+   var configuration=context.getBean(com.turkerozturk.settings.editing.ApplicationSettingsService.class);
+   when(configuration.read()).thenReturn(new com.turkerozturk.settings.editing.ApplicationSettingsService.Snapshot("application.yml","config-revision",java.util.Map.of(WebFetchPreferences.AGENT,""),java.util.Map.of()));
+   mvc.perform(post("/settings/web-fetch").param("revision","config-revision").param("userAgent","Custom").with(user("reader").roles("USER")).with(csrf())).andExpect(status().isForbidden());
+   verify(configuration,never()).save(any(),any());
+   mvc.perform(post("/settings/web-fetch").param("revision","config-revision").param("userAgent","Custom").with(user("admin").roles("ADMIN")).with(csrf())).andExpect(status().is3xxRedirection());
+   verify(configuration).save(eq("config-revision"),eq(java.util.Map.of(WebFetchPreferences.AGENT,"Custom")));
    ReflectionTestUtils.setField(context.getBean(WebBookmarkController.class),"enabled",false);
    mvc.perform(get(url).session(session).param("_tenantView","current").with(user("reader").roles("USER"))).andExpect(status().isNotFound());verifyNoInteractions(service);
    ReflectionTestUtils.setField(context.getBean(WebBookmarkController.class),"enabled",true);when(service.load(55)).thenThrow(new PublicWebFetcher.Problem("blocked"));
    mvc.perform(get(url).session(session).param("_tenantView","current").with(user("reader").roles("USER"))).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.error").value("blocked"));
   }
  }
- @Configuration @EnableWebSecurity @EnableWebMvc static class Config implements WebMvcConfigurer{
+ @Configuration @EnableWebSecurity @EnableWebMvc @org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity static class Config implements WebMvcConfigurer{
   @Bean jakarta.persistence.EntityManagerFactory entityManagerFactory(){return mock(jakarta.persistence.EntityManagerFactory.class);}
   @Bean InMemoryUserDetailsManager users(){return new InMemoryUserDetailsManager();}
+  @Bean com.turkerozturk.settings.editing.ApplicationSettingsService configuration(){return mock(com.turkerozturk.settings.editing.ApplicationSettingsService.class);}
+  @Bean WebFetchPreferences preferences(){return new WebFetchPreferences(new org.springframework.mock.env.MockEnvironment());}
+  @Bean WebFetchSettingsController fetchSettings(WebFetchPreferences preferences,com.turkerozturk.settings.editing.ApplicationSettingsService settings){return new WebFetchSettingsController(preferences,settings);}
+  @Bean WebBookmarkSnapshotService snapshots(){return mock(WebBookmarkSnapshotService.class);}
   @Bean WebBookmarkService service(){return mock(WebBookmarkService.class);}
   @Bean WebBookmarkController controller(WebBookmarkService service){return new WebBookmarkController(service);}
   @Override public void addInterceptors(InterceptorRegistry registry){registry.addInterceptor(new TenantRequiredInterceptor());}

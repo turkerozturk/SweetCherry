@@ -17,17 +17,26 @@ public class WebBookmarkService {
     private final WebContentImportService importer;
     public WebBookmarkService(NodeService nodes,WebContentImportService importer){this.nodes=nodes;this.importer=importer;}
     public record Preview(String html) {}
-    public static String destination(Node node){
-        if(node==null||!node.isReadOnly()||node.getName()==null||!(node.getName().startsWith("http://")||node.getName().startsWith("https://"))
-                ||node.getHasImage()||node.getHasTable()||node.getHasCodeBox()||!node.isContentEmpty())return null;
+    @org.springframework.beans.factory.annotation.Autowired(required=false) private WebFetchPreferences preferences;
+    public static String source(Node node){
+        if(node==null||(node.getIsReadOnly16bit()&1)==0&& !node.isReadOnly()||node.getName()==null)return null;
         if(Set.of("__sweetcherry_audit_v1__","__sweetcherry_reminders_v1__","__sweetcherry_trash_v1__").contains(java.util.Objects.requireNonNullElse(node.getTags(),"")))return null;
-        try{PublicWebFetcher.allowedUri(node.getName());return node.getName();}catch(PublicWebFetcher.Problem invalid){return null;}
+        try{WebFetchPreferences.bookmarkUri(node.getName());return node.getName();}catch(PublicWebFetcher.Problem invalid){return null;}
+    }
+    public static String destination(Node node){
+        if(node==null||node.getHasImage()||node.getHasTable()||node.getHasCodeBox()||!node.isContentEmpty())return null;
+        return source(node);
+    }
+    public WebContentImportService.Result download(String url){
+        if(preferences==null)return importer.load(url);
+        try(var scope=preferences.bookmark()){return importer.load(url);}
+        catch(RuntimeException error){throw error;}catch(Exception error){throw new PublicWebFetcher.Problem("network");}
     }
     public Preview load(long occurrence){
         if(occurrence<=0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         String url=destination(nodes.findDisplayNode(occurrence));
         if(url==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        return new Preview(document(importer.load(url)));
+        return new Preview(document(download(url)));
     }
     static String document(WebContentImportService.Result result){
         var body=Jsoup.parseBodyFragment(result.html());body.outputSettings().prettyPrint(false);

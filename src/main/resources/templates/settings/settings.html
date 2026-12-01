@@ -3,6 +3,16 @@
 <head><title th:text="#{settings.otherInfo}">Other Information</title></head>
 <body><section layout:fragment="content">
 <h1 th:text="#{settings.otherInfo}"></h1>
+<section class="border rounded p-2 mb-3" th:if="${webFetchAgent != null}">
+<h2 class="h5" th:text="#{webFetch.title}"></h2><p th:text="#{webFetch.agentHelp}"></p>
+<p><span th:text="#{webFetch.browser}"></span> <code th:text="${webFetchBrowser}"></code></p>
+<p th:if="${webFetchSaved == true}" class="text-success" th:text="#{webFetch.saved}"></p><p th:if="${webFetchError == true}" class="text-danger" th:text="#{webFetch.error}"></p>
+<form th:if="${webFetchRevision != null}" method="post" th:action="@{/settings/web-fetch}" class="d-flex flex-wrap gap-2">
+<input type="hidden" name="revision" th:value="${webFetchRevision}"><label for="webFetchAgent" class="visually-hidden" th:text="#{webFetch.title}"></label>
+<input id="webFetchAgent" name="userAgent" class="form-control" maxlength="1024" th:value="${webFetchAgent}" th:placeholder="#{webFetch.browserDefault}">
+<button class="btn btn-sm btn-primary" type="submit" th:text="#{richtext.edit.save}"></button></form>
+<a th:href="@{/system/settings}" th:text="#{webFetch.advanced}"></a>
+</section>
 <p th:text="#{settings.configurationFile}"></p>
 <p><span th:text="#{settings.requestAddress}"></span> <code th:text="${requestAddress}"></code></p>
 <p th:text="#{settings.portOverview}"></p>

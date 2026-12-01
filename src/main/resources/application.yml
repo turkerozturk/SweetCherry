@@ -428,3 +428,9 @@ info:
   app:
     name: SweetCherry
     version: "development" # /actuator/info uses the actual artifact build version.
+
+# URL fetching: blank User-Agent copies the current browser request header.
+myapp.web-import.user-agent: ''
+myapp.web-bookmarks.allow-local: true
+# File URL previews are limited to this administrator-selected directory; blank disables file access.
+myapp.web-bookmarks.file-root: ''

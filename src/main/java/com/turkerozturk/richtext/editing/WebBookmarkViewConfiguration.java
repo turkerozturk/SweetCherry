@@ -20,6 +20,7 @@ public class WebBookmarkViewConfiguration implements WebMvcConfigurer {
             if(view!=null&&handler instanceof HandlerMethod method&&NodeController.class.isAssignableFrom(method.getBeanType())){
                 Object node=view.getModel().get("node");
                 view.addObject("webBookmarkUrl",enabled&&node instanceof Node value?WebBookmarkService.destination(value):null);
+                view.addObject("webBookmarkSource",enabled&&node instanceof Node value?WebBookmarkService.source(value):null);
             }
         }
     };}

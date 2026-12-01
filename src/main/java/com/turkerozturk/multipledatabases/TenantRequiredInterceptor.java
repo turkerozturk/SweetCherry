@@ -17,7 +17,8 @@ public class TenantRequiredInterceptor implements HandlerInterceptor {
             return true;
         }
         boolean protectedPost = "POST".equalsIgnoreCase(request.getMethod())
-                && (request.getRequestURI().startsWith(request.getContextPath() + "/nodes/reminders/")
+                && (request.getRequestURI().startsWith(request.getContextPath() + "/nodes/web-bookmarks/")
+                || request.getRequestURI().startsWith(request.getContextPath() + "/nodes/reminders/")
                 || request.getRequestURI().startsWith(request.getContextPath() + "/nodes/dtt/")
                 || request.getRequestURI().startsWith(request.getContextPath() + "/nodes/todo/")
                 || request.getRequestURI().startsWith(request.getContextPath() + "/nodes/delete/")
