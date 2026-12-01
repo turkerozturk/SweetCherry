@@ -47,6 +47,7 @@ public class ApplicationSettingsService {
         new Setting("myapp.web-import.user-agent","useragent","",1024),
         new Setting("myapp.web-bookmarks.allow-local","boolean","true",0),
         new Setting("myapp.web-bookmarks.file-root","localdir","",0),
+        new Setting("myapp.web-bookmarks.max-directory-entries","number","1000",10000),
         new Setting("myapp.reminders.alarms-enabled","boolean","true",0),
         new Setting("myapp.reminders.sound-enabled","boolean","true",0),
         new Setting("myapp.word-preview.max-characters","number","200000",1000000),

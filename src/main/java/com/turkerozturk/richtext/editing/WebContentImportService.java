@@ -37,6 +37,7 @@ public class WebContentImportService {
         long deadline=System.nanoTime()+30_000_000_000L;
         var budget=new Budget();
         var page=fetcher.fetch(url,2_000_000,deadline,budget);
+        if(LocalDirectoryPreview.TYPE.equals(page.type()))return new Result("",page.uri().toString(),new String(page.bytes(),java.nio.charset.StandardCharsets.UTF_8),Map.of(),0);
         if(RasterImageNormalizer.MIME_TYPES.contains(page.type())){
             var image=RasterImageNormalizer.normalize(page.bytes(),uploads.fileBytes());
             return new Result("",page.uri().toString(),"<img data-import-image=\"image0\">",Map.of("image0","data:image/png;base64,"+Base64.getEncoder().encodeToString(image.bytes())),0);

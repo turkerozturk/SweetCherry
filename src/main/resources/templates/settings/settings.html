@@ -10,7 +10,10 @@
 <form th:if="${webFetchRevision != null}" method="post" th:action="@{/settings/web-fetch}" class="d-flex flex-wrap gap-2">
 <input type="hidden" name="revision" th:value="${webFetchRevision}"><label for="webFetchAgent" class="visually-hidden" th:text="#{webFetch.title}"></label>
 <input id="webFetchAgent" name="userAgent" class="form-control" maxlength="1024" th:value="${webFetchAgent}" th:placeholder="#{webFetch.browserDefault}">
+<label for="webFetchFileRoot" th:text="#{appsettings.myapp.web-bookmarks.file-root}"></label>
+<input id="webFetchFileRoot" name="fileRoot" class="form-control" maxlength="160" th:value="${webFetchFileRoot}" th:placeholder="#{localFiles.rootDefault}">
 <button class="btn btn-sm btn-primary" type="submit" th:text="#{richtext.edit.save}"></button></form>
+<p><span th:text="#{localFiles.effectiveRoot}"></span> <code th:text="${webFetchEffectiveRoot}"></code></p><p class="small" th:text="#{localFiles.rootHelp}"></p>
 <a th:href="@{/system/settings}" th:text="#{webFetch.advanced}"></a>
 </section>
 <p th:text="#{settings.configurationFile}"></p>

@@ -18,7 +18,7 @@ myapp.web-bookmarks.file-root: ''
 
 ADMIN URL previews and explicit editor URL imports may use localhost/private LAN addresses and non-default HTTP ports. Setting `allow-local` false restores public-only network access. Other readers retain public-only access. Metadata/link-local, multicast and unspecified addresses remain blocked. DNS results are pinned per connection and redirects are checked. Public clipboard HTML cannot enable this local-access scope.
 
-File access is disabled until an administrator configures an existing root directory, such as `C:/Notes/web-pages`. Local file URLs and relative images must resolve inside this canonical root; remote authorities and paths escaping the root are blocked. Only administrators can read files. No file is written to the source directory.
+Blank file-root now uses the application working directory. An administrator can select another existing root directory, such as `C:/Notes/web-pages`, using a native path or file URL. Directories display a bounded, non-recursive metadata table; individual supported files retain their normal preview. Local file URLs and relative images must resolve inside this canonical root; remote authorities and paths escaping the root are blocked. Only administrators can read files. No file is written to the source directory.
 
 The editor’s **Insert content from URL** and approved HTML paste both use the same HTML/image sanitization and raster decoders. Existing size, pixel, request-time and batch limits continue to apply; no image-count limit is added. This imports static content, not browser-rendered JavaScript pages. HTTP servers requiring login cookies or self-signed certificates are not automatically bypassed.
 

@@ -50,8 +50,8 @@ public class AdvancedNodeSearch {
    predicates.add("TRIM(REPLACE(REPLACE(REPLACE(COALESCE(n.txt,''), ?, ''), ?, ''), ?, ''))=''");
    values.add("\t");values.add("\r");values.add("\n");
    var protocols=List.of("http://","https://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://","file:");
-   predicates.add("("+String.join(" OR ",Collections.nCopies(protocols.size(),"LOWER(COALESCE(n.name,'')) LIKE ?"))+")");
-   protocols.forEach(prefix->values.add(prefix+"%"));
+   predicates.add("("+String.join(" OR ",Collections.nCopies(protocols.size(),"LOWER(COALESCE(n.name,'')) LIKE ?"))+" OR (LOWER(SUBSTR(n.name,1,1)) BETWEEN 'a' AND 'z' AND SUBSTR(n.name,2,2) IN (?,?)) OR (n.name LIKE '/%' AND n.name NOT LIKE '//%'))");
+   protocols.forEach(prefix->values.add(prefix+"%"));values.add(":\\");values.add(":/");
   }
   // SQL identifiers/directions cannot be bound as values: select only literal grammar.
   String column=switch(f.getSortBy()) {

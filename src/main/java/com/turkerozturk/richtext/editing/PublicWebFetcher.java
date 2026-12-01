@@ -107,7 +107,12 @@ class PublicWebFetcher {
         java.io.InputStream input;String type;
         if(uri.getScheme().equalsIgnoreCase("file")){
             if(scope.root()==null)throw new Problem("blocked");
-            var path=java.nio.file.Path.of(uri).toRealPath();if(!path.startsWith(scope.root())||!java.nio.file.Files.isRegularFile(path))throw new Problem("blocked");
+            var path=java.nio.file.Path.of(uri).toRealPath();if(!path.startsWith(scope.root()))throw new Problem("blocked");
+            if(java.nio.file.Files.isDirectory(path)){
+                byte[] listing=LocalDirectoryPreview.render(path,scope.root(),preferences==null?1000:preferences.directoryLimit(),limit,deadline);budget.take(listing.length);
+                return new Resource(listing,path.toUri(),LocalDirectoryPreview.TYPE,"UTF-8");
+            }
+            if(!java.nio.file.Files.isRegularFile(path))throw new Problem("blocked");
             if(java.nio.file.Files.size(path)>limit)throw new Problem("large");type=java.nio.file.Files.probeContentType(path);input=java.nio.file.Files.newInputStream(path);
         }else{
             var resolver=targetDns(uri.getHost());var address=resolver.resolve(uri.getHost())[0];

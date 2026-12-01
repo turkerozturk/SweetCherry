@@ -10,7 +10,14 @@ import org.springframework.web.context.request.*;
 public class WebFetchPreferences {
     public static final String AGENT="myapp.web-import.user-agent";
     private final Environment environment;
+    public static final String FILE_ROOT="myapp.web-bookmarks.file-root";
     private volatile String override;
+    private volatile String rootOverride;
+    public String configuredRoot(){return rootOverride!=null?rootOverride:environment.getProperty(FILE_ROOT,"");}
+    public void applyRoot(String value){validateRoot(value);rootOverride=value;}
+    static void validateRoot(String value){if(value==null||value.length()>160||value.chars().anyMatch(Character::isISOControl))throw new IllegalArgumentException("Invalid file root");LocalSourcePaths.normalize(value);}
+    public String effectiveRoot(){try{return LocalSourcePaths.root(configuredRoot()).toString();}catch(java.io.IOException|IllegalArgumentException error){return "";}}
+    int directoryLimit(){return Math.max(1,Math.min(10000,environment.getProperty("myapp.web-bookmarks.max-directory-entries",Integer.class,1000)));}
     public WebFetchPreferences(Environment environment){this.environment=environment;}
     public String configured(){return override!=null?override:environment.getProperty(AGENT,"");}
     public void apply(String value){validate(value);override=value;}
@@ -27,12 +34,13 @@ public class WebFetchPreferences {
     static boolean administrator(){var auth=org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();return auth!=null&&auth.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_ADMIN"));}
     AutoCloseable bookmark(){
         Scope old=SCOPE.get();Path root=null;
-        if(administrator())try{String folder=environment.getProperty("myapp.web-bookmarks.file-root","");if(!folder.isBlank()){var candidate=Path.of(folder).toRealPath();if(Files.isDirectory(candidate))root=candidate;}}catch(java.io.IOException|java.nio.file.InvalidPathException ignored){}
+        if(administrator())try{root=LocalSourcePaths.root(configuredRoot());}catch(java.io.IOException|IllegalArgumentException ignored){}
         SCOPE.set(new Scope(administrator()&&environment.getProperty("myapp.web-bookmarks.allow-local",Boolean.class,true),root));
         return ()->{if(old==null)SCOPE.remove();else SCOPE.set(old);};
     }
     static java.net.URI bookmarkUri(String value){
         try{
+            value=LocalSourcePaths.normalize(value);
             if(value==null||value.length()>4091||value.chars().anyMatch(c->c<=32||c==127))throw new IllegalArgumentException();
             var uri=java.net.URI.create(value);String scheme=uri.getScheme()==null?"":uri.getScheme().toLowerCase(java.util.Locale.ROOT);
             if((uri.getPath()!=null&&uri.getPath().chars().anyMatch(Character::isISOControl))||(uri.getQuery()!=null&&uri.getQuery().chars().anyMatch(Character::isISOControl)))throw new IllegalArgumentException();

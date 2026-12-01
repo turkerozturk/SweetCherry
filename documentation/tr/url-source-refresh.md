@@ -18,7 +18,7 @@ myapp.web-bookmarks.file-root: ''
 
 ADMIN kullanıcısı localhost/yerel ağ ve farklı HTTP portlarındaki kaynakları görüntüleyebilir. `allow-local: false` bunu kapatır. Diğer okuyucular yalnız genel internet adreslerini kullanır. Link-local/metadata, multicast ve belirsiz adresler engellenir; DNS sonucu bağlantıya sabitlenir ve yönlendirmeler kontrol edilir. Yapıştırılan HTML bu yerel erişim kapsamını açamaz.
 
-file:// varsayılan kapalıdır. Örneğin `C:/Notes/web-pages` gibi var olan bir kök klasör seçilmelidir. Dosya ve göreli resim yolları bu klasörün gerçek yolu içinde kalır; uzak dosya sunucusu yetkileri ve klasörden kaçış engellenir. Dosya okuma yalnız ADMIN içindir; kaynak klasöre yazılmaz.
+Boş file-root artık uygulamanın çalışma klasörünü kullanır. Örneğin `C:/Notes/web-pages` gibi başka bir kök klasör, yerel yol veya file:// adresiyle seçilebilir. Klasörlerde alt klasörlere inmeden sınırlı bir metadata tablosu gösterilir; desteklenen dosyaların normal önizlemesi korunur. Dosya ve göreli resim yolları bu klasörün gerçek yolu içinde kalır; uzak dosya sunucusu yetkileri ve klasörden kaçış engellenir. Dosya okuma yalnız ADMIN içindir; kaynak klasöre yazılmaz.
 
 Editörün **URL’den içerik ekle** aracı ve onaylanan HTML yapıştırması aynı resim/tablo alma ve temizleme akışını kullanır. Mevcut byte/piksel/süre/toplam boyut sınırları korunur; yeni bir resim adedi sınırı yoktur. JavaScript ile sonradan oluşan içerik veya oturum çerezi gerektiren kaynaklar tarayıcı gibi yüklenmez. Kendinden imzalı HTTPS sertifikaları için doğrulama devre dışı bırakılmaz.
 

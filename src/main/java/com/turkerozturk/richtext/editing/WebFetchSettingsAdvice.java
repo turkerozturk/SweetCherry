@@ -11,6 +11,7 @@ public class WebFetchSettingsAdvice {
     private final ApplicationSettingsService settings;
     public WebFetchSettingsAdvice(WebFetchPreferences preferences,ApplicationSettingsService settings){this.preferences=preferences;this.settings=settings;}
     @ModelAttribute public void preferences(Model model){
+        model.addAttribute("webFetchFileRoot",preferences.configuredRoot());model.addAttribute("webFetchEffectiveRoot",preferences.effectiveRoot());
         model.addAttribute("webFetchAgent",preferences.configured());model.addAttribute("webFetchBrowser",WebFetchPreferences.browserAgent());
         try{model.addAttribute("webFetchRevision",settings.read().revision());}catch(java.io.IOException|IllegalArgumentException ignored){}
     }

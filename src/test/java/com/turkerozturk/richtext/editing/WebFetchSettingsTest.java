@@ -9,6 +9,13 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class WebFetchSettingsTest {
+ @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory;
+ @Test void savesRootAlongsideAgentAndAppliesItImmediately()throws Exception{
+  var service=mock(ApplicationSettingsService.class);when(service.read()).thenReturn(new ApplicationSettingsService.Snapshot("application.yml","revision",Map.of(WebFetchPreferences.AGENT,"",WebFetchPreferences.FILE_ROOT,""),Map.of()));
+  var settings=new WebFetchPreferences(new MockEnvironment());var controller=new WebFetchSettingsController(settings,service);
+  controller.save("revision","",directory.toUri().toString(),new RedirectAttributesModelMap());
+  verify(service).save("revision",Map.of(WebFetchPreferences.AGENT,"",WebFetchPreferences.FILE_ROOT,directory.toUri().toString()));assertThat(settings.effectiveRoot()).isEqualTo(directory.toRealPath().toString());
+ }
  @Test void savePersistsAgentAndAppliesItWithoutRestart()throws Exception{
   var service=mock(ApplicationSettingsService.class);when(service.read()).thenReturn(new ApplicationSettingsService.Snapshot("application.yml","revision",Map.of(WebFetchPreferences.AGENT,""),Map.of()));
   var settings=new WebFetchPreferences(new MockEnvironment());var controller=new WebFetchSettingsController(settings,service);var attributes=new RedirectAttributesModelMap();
@@ -17,7 +24,7 @@ class WebFetchSettingsTest {
  }
  @Test void invalidHeadersAndStaleSettingsCannotChangeAgent()throws Exception{
   var service=mock(ApplicationSettingsService.class);when(service.read()).thenReturn(new ApplicationSettingsService.Snapshot("application.yml","new",Map.of(),Map.of()));var settings=new WebFetchPreferences(new MockEnvironment());var controller=new WebFetchSettingsController(settings,service);
-  controller.save("old","Custom",new RedirectAttributesModelMap());controller.save("new","header\nInjected",new RedirectAttributesModelMap());verify(service,never()).save(any(),any());assertThat(settings.configured()).isEmpty();
+  controller.save("old","Custom",new RedirectAttributesModelMap());controller.save("new","header\nInjected",new RedirectAttributesModelMap());controller.save("new","","file://server/share",new RedirectAttributesModelMap());verify(service,never()).save(any(),any());assertThat(settings.configured()).isEmpty();
  }
  @Test void yamlEditorAcceptsBrowserDefaultAndLongAgents(){
   Map<String,String> values=new LinkedHashMap<>();ApplicationSettingsService.SETTINGS.forEach(setting->values.put(setting.key(),setting.fallback()));

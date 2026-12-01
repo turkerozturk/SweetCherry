@@ -432,5 +432,7 @@ info:
 # URL fetching: blank User-Agent copies the current browser request header.
 myapp.web-import.user-agent: ''
 myapp.web-bookmarks.allow-local: true
-# File URL previews are limited to this administrator-selected directory; blank disables file access.
+# File previews/listings stay inside this administrator-selected directory; blank uses the application working directory.
 myapp.web-bookmarks.file-root: ''
+
+myapp.web-bookmarks.max-directory-entries: 1000
