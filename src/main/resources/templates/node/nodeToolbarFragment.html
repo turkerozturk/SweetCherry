@@ -21,9 +21,9 @@
 <th:block th:replace="~{node/nodeBookmarkFragment :: addBookmark(${view})}"></th:block>
 <hr class="dropdown-divider">
 <th:block th:replace="~{node/nodeDuplicateFragment :: duplicateItems(${view},false)}"></th:block>
+<th:block th:replace="~{node/webBookmarkRefresh :: snapshot(${view})}"></th:block>
 <hr class="dropdown-divider">
 <th:block th:replace="~{node/nodeDuplicateFragment :: duplicateItems(${view},true)}"></th:block>
-<th:block th:replace="~{node/webBookmarkRefresh :: snapshot(${view})}"></th:block>
 </div></div>
 
 <th:block th:replace="~{node/nodeMindMapFragment :: mindMapControls}"></th:block>

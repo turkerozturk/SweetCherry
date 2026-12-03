@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../../main/resources/static/js/node/nodeTitle.js'),'utf8');
 const record={id:'1',name:'Old title',icon:'CT_CIRCLE_GREEN',revision:'a'.repeat(64)};
-function setup(responses=[record,{...record,name:'New title',revision:'b'.repeat(64)}]){
+function setup(responses=[record,{...record,name:'New title',revision:'b'.repeat(64)}],{editable=true,selecting=false}={}){
  const requests=[],events=[];
  function control(value={}){return Object.assign({hidden:false,disabled:false,handlers:{},addEventListener(k,fn){this.handlers[k]=fn;},focus(){},select(){}},value);}
  const search=control({value:''}),closeIcon=control(),preview=control({hidden:true,replaceChildren(child){this.child=child;}}),fallback=control();
@@ -15,8 +15,8 @@ function setup(responses=[record,{...record,name:'New title',revision:'b'.repeat
  const iconValue=control({value:''}),iconButton=control({querySelector:s=>s==='[data-title-icon-preview]'?preview:fallback});
  const open=control(),heading=control(),input=control({value:''}),save=control(),cancel=control(),status=control({textContent:''}),text=control({textContent:'Old title'});
  const form=control({hidden:true,elements:{_tenantView:{value:'tenant'}},querySelector:s=>({'[data-title-value]':input,'[data-title-icon-open]':iconButton,'[data-title-icon-value]':iconValue,'[data-title-save]':save,'[data-title-cancel]':cancel,'[data-title-status]':status,'input[name="_csrf"]':{name:'_csrf',value:'csrf'}})[s]});
- const root={isConnected:true,dataset:{titleId:'1',titleEndpoint:'/app/nodes/properties/1/title',titleLoading:'Loading',titleSaving:'Saving',titleChanged:'Changed',titleReadonly:'Read-only',titleError:'Error'},querySelector:s=>({'[data-title-open]':open,'[data-title-form]':form,'[data-title-heading]':heading,'[data-title-text]':text})[s]};
- vm.runInNewContext(source,{WeakMap,AbortController,URL,URLSearchParams,setTimeout,clearTimeout,location:{href:'https://example.test/app/tree'},MutationObserver:class{observe(){}},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},document:{getElementById:()=>iconDialog,body:{},querySelectorAll:()=>[root],dispatchEvent:e=>events.push(e)},fetch:async(url,options)=>{requests.push({url,options});const answer=responses.shift();if(typeof answer==='function')return answer();if(answer instanceof Error)throw answer;return answer?.status?{ok:false,status:answer.status}:{ok:true,headers:{get:()=> 'application/json'},json:async()=>answer};}});
+ const root={isConnected:true,dataset:{titleId:'1',titleEndpoint:'/app/nodes/properties/1/title',titleLoading:'Loading',titleSaving:'Saving',titleChanged:'Changed',titleReadonly:'Read-only',titleError:'Error'},querySelector:s=>({'[data-title-open]':editable?open:null,'[data-title-form]':form,'[data-title-heading]':heading,'[data-title-text]':text})[s]};
+ vm.runInNewContext(source,{WeakMap,AbortController,URL,URLSearchParams,setTimeout,clearTimeout,location:{href:'https://example.test/app/tree'},MutationObserver:class{observe(){}},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},document:{getSelection:()=>({isCollapsed:!selecting}),getElementById:()=>iconDialog,body:{},querySelectorAll:()=>[root],dispatchEvent:e=>events.push(e)},fetch:async(url,options)=>{requests.push({url,options});const answer=responses.shift();if(typeof answer==='function')return answer();if(answer instanceof Error)throw answer;return answer?.status?{ok:false,status:answer.status}:{ok:true,headers:{get:()=> 'application/json'},json:async()=>answer};}});
  return{iconButton,iconValue,iconDialog,choices,search,preview,fallback,choose(index){iconButton.handlers.click();iconDialog.handlers.click({target:choices[index]});},root,form,open,heading,input,save,cancel,status,text,requests,events,async start(){await open.handlers.click();},async submit(){await form.handlers.submit({preventDefault(){}});}};
 }
 test('title loads current revision and saves only name with tenant and CSRF before refreshing workspace',async()=>{
@@ -66,4 +66,19 @@ test('URL title captions change reading text without changing the raw edit or na
  const raw='https://example.org Caption <b>literal</b>',caption='Caption <b>literal</b>';
  const c=setup([{...record,name:raw,displayName:caption},{...record,name:raw,displayName:caption,revision:'b'.repeat(64)}]);
  await c.start();assert.equal(c.input.value,raw);await c.submit();assert.equal(c.text.textContent,caption);assert.equal(c.events[0].detail.name,raw);
+});
+
+test('clicking the title or pressing Enter opens the same raw-name editor without saving',async()=>{
+ const c=setup();await c.heading.handlers.click({target:{}});
+ assert.equal(c.heading.tabIndex,0);assert.equal(c.heading.hidden,true);assert.equal(c.input.value,'Old title');
+ assert.equal(c.requests.length,1);assert.equal(c.requests[0].options.method,'GET');
+ await c.heading.handlers.click({target:{}});assert.equal(c.requests.length,1);
+ c.cancel.handlers.click();assert.equal(c.heading.hidden,false);assert.equal(c.requests.length,1);
+ const key=setup();let prevented=false;await key.heading.handlers.keydown({key:'Enter',preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);assert.equal(key.form.hidden,false);assert.equal(key.requests.length,1);
+});
+test('title selection and headings without edit permission never open an editor',async()=>{
+ const selection=setup(undefined,{selecting:true});await selection.heading.handlers.click({target:{}});assert.equal(selection.requests.length,0);
+ const link=setup();await link.heading.handlers.click({target:{closest:()=>({})}});assert.equal(link.requests.length,0);
+ const reader=setup(undefined,{editable:false});assert.equal(reader.heading.handlers.click,undefined);assert.equal(reader.heading.tabIndex,undefined);
 });

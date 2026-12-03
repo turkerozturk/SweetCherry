@@ -35,14 +35,16 @@ class WebBookmarkTemplateTest {
    for(String template:List.of("node/treeContentFragment","node/mobileReader")){
     var savedHtml=engine.process(template,context);var savedPage=org.jsoup.Jsoup.parse(savedHtml);assertThat(savedPage.select("[data-web-bookmark]")).isEmpty();
     var refresh=savedPage.selectFirst("[data-web-refresh]:not([data-web-snapshot])");assertThat(refresh).isNotNull();assertThat(refresh.attr("action")).isEqualTo("/nodes/web-bookmarks/9/refresh");assertThat(refresh.text()).contains(language.equals("tr")?"URL’den güncelle":"Update from URL");assertThat(savedHtml).doesNotContain("??webBookmark.");
-    assertThat(savedPage.selectFirst("[data-web-snapshot]").attr("action")).isEqualTo("/nodes/web-bookmarks/9/snapshot");
+    var snapshot=savedPage.selectFirst("[data-web-snapshot]");assertThat(snapshot.attr("action")).isEqualTo("/nodes/web-bookmarks/9/snapshot");
+    assertThat(snapshot.selectFirst("button[data-web-action]").attr("type")).isEqualTo("button");
+    assertThat(snapshot.previousElementSibling().select("button[data-duplicate]").eachAttr("data-duplicate")).containsExactly("single","subtree");
     var status=savedPage.selectFirst("[data-web-operation-status]");assertThat(status).isNotNull();
     assertThat(status.closest(".dropdown-menu,form,.workspace-title-row,.reader-controls")).isNull();
     assertThat(status.hasAttr("hidden")).isTrue();assertThat(status.attr("role")).isEqualTo("status");
     assertThat(savedHtml).contains("Caption &lt;script&gt;literal&lt;/script&gt;");
    }
    context.setVariable("canDeleteNode",false);when(node.isContentEmpty()).thenReturn(true);
-   context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",null);var normal=org.jsoup.Jsoup.parse(engine.process("node/treeContentFragment",context));assertThat(normal.select("[data-web-bookmark],.node-web-bookmark-open")).isEmpty();assertThat(normal.select(".node-empty-content")).hasSize(1);
+   context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",null);var normal=org.jsoup.Jsoup.parse(engine.process("node/treeContentFragment",context));assertThat(normal.select("[data-web-bookmark],.node-web-bookmark-open,[data-web-snapshot]")).isEmpty();assertThat(normal.select(".node-empty-content")).hasSize(1);
   }
  }
 }

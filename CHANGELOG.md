@@ -4,6 +4,10 @@ SweetCherry'deki kullanıcıya dönük önemli değişiklikler bu dosyada kayded
 
 ## [Unreleased]
 
+- Make URL snapshot menu actions respond to delegated icon/label clicks, place them directly after subtree duplication, and refresh cached action scripts.
+- Open inline title editing by clicking the heading or pressing Enter/Space, retaining permission checks and text selection.
+
+
 - Fix URL-reader title/control wrapping in narrow tree, split and mobile panes; keep snapshot progress and errors visible outside the closed menu.
 - Add explicit `URL | Caption` source titles, preserving spaces in file paths and inline icon placeholders while retaining older remote captions.
 

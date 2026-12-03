@@ -46,7 +46,8 @@ class TreeReaderPreferencesTemplateTest {
                 assertThat(page.select("[data-confirm-toggle]").eachAttr("data-confirm-toggle"))
                         .containsExactly("creation", "duplication", "deletion");
                 assertThat(page.select("[data-node-background-dialog]")).hasSize(1);
-                assertThat(page.select("script[src='" + path + "/js/node/nodeTitle.js']")).hasSize(1);
+                assertThat(page.select("script[src='" + path + "/js/node/nodeTitle.js?v=title-click-2']")).hasSize(1);
+                assertThat(page.select("script[src='" + path + "/js/node/nodeWebBookmarks.js?v=snapshot-actions-2']")).hasSize(1);
                 assertThat(page.select("link[href='" + path + "/css/node/nodeTitle.css']")).hasSize(1);
                 assertThat(page.select("script[src='" + path + "/js/node/treeKeyboard.js']")).hasSize(1);
                 assertThat(page.selectFirst("#workspace-tree").attr("aria-label")).isNotBlank();

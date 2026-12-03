@@ -7,7 +7,7 @@
       th:action="@{/nodes/web-bookmarks/{id}/snapshot(id=${requestedNodeId})}" data-web-refresh data-web-snapshot
       th:attr="data-source=@{/nodes/web-bookmarks/{id}/source(id=${requestedNodeId},_tenantView=${tenantViewToken})},data-confirm=#{webBookmark.snapshotConfirm},data-loading=#{webBookmark.snapshotting},data-error=#{webBookmark.error},data-skipped=#{webBookmark.skipped},data-view=${view}">
 <input type="hidden" name="_tenantView" th:value="${tenantViewToken}">
-<button type="submit" class="dropdown-item"><i class="fas fa-camera me-2" aria-hidden="true"></i><span th:text="#{webBookmark.snapshot}"></span></button>
+<button type="button" data-web-action class="dropdown-item"><i class="fas fa-camera me-2" aria-hidden="true"></i><span th:text="#{webBookmark.snapshot}"></span></button>
 
 </form></div>
 <p xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="status"

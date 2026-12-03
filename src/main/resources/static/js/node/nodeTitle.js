@@ -63,12 +63,23 @@
                 const data=await response.json();if(!valid(data))throw Error('error');return data;
             }finally{clearTimeout(timer);}
         }
-        function close(){if(state.saving)return;state.generation++;state.controller?.abort();form.hidden=true;heading.hidden=false;open.hidden=false;if(root.isConnected)open.focus();}
-        open.addEventListener('click',async()=>{
+        function close(){if(state.saving)return;state.generation++;state.controller?.abort();form.hidden=true;heading.hidden=false;open.hidden=false;if(root.isConnected)(state.opener||open).focus();}
+        async function openEditor(opener=open){
+            if(state.saving||!form.hidden||!root.isConnected)return;
+            state.opener=opener;
             const generation=++state.generation;state.controller?.abort();state.record=null;
             form.hidden=false;heading.hidden=true;open.hidden=true;input.disabled=true;save.disabled=true;if(iconButton)iconButton.disabled=true;status.textContent=root.dataset.titleLoading;cancel.focus();
             try{const data=await request('GET');if(generation!==state.generation||!root.isConnected)return;state.record=data;input.value=data.name;displayIcon(data.icon);input.disabled=false;save.disabled=false;if(iconButton)iconButton.disabled=false;status.textContent='';input.focus();input.select();}
             catch(error){if(generation===state.generation&&root.isConnected)status.textContent=root.dataset['title'+error.message[0].toUpperCase()+error.message.slice(1)]||root.dataset.titleError;}
+        }
+        open.addEventListener('click',()=>openEditor(open));
+        heading.tabIndex=0;heading.title=open.title;heading.classList?.add('node-title-editable');
+        heading.addEventListener('click',event=>{
+            if(event.target?.closest?.('a,button,input,select,textarea')||document.getSelection?.()?.isCollapsed===false)return;
+            return openEditor(heading);
+        });
+        heading.addEventListener('keydown',event=>{
+            if(event.key==='Enter'||event.key===' '){event.preventDefault();return openEditor(heading);}
         });
         cancel.addEventListener('click',close);
         form.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close();}});
