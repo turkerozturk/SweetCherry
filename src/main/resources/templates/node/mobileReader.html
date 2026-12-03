@@ -20,6 +20,7 @@
 <th:block th:replace="~{node/webBookmarkRefresh :: button}"></th:block>
 <a th:if="${webBookmarkSource != null}" class="btn node-web-bookmark-open" th:href="${webBookmarkSource}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" th:title="#{webBookmark.open}" th:aria-label="#{webBookmark.open}"><img th:src="@{/img/ctbicons/ct_link_website.png}" width="24" height="24" alt=""></a>
 </nav>
+<th:block th:replace="~{node/webBookmarkRefresh :: status}"></th:block>
 <nav id="readerDrawer" hidden th:attr="aria-label=#{reader.contextNavigation}"><th:block th:replace="~{node/readerContextNavigation :: contextNavigation}"></th:block></nav>
 <main id="readerContent">
 <p th:if="${isSharedNode == true}" class="alert alert-info py-1"><span th:text="#{node.sharedReference}"></span> <span th:text="${requestedNodeId}"></span> → <a th:href="@{/nodes/{id}(id=${masterNodeId})}" th:text="${masterNodeId}"></a></p>

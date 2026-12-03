@@ -24,7 +24,9 @@
                 if(form.dataset.bound)continue;form.dataset.bound='true';
                 form.addEventListener('submit',async event=>{
                     event.preventDefault();if(form.dataset.busy==='true'||!win.confirm(form.dataset.confirm))return;
-                    form.dataset.busy='true';const button=form.querySelector('button'),status=form.querySelector('[data-web-refresh-status]');button.disabled=true;status.textContent=form.dataset.loading;
+                    form.dataset.busy='true';const button=form.querySelector('button'),status=form.closest('.workspace-node,.mobile-reader')?.querySelector('[data-web-operation-status]')||form.querySelector('[data-web-refresh-status]');
+                    const message=(text,error=false)=>{if(status){status.hidden=!text;status.textContent=text;status.classList?.toggle('text-danger',error);}};
+                    button.disabled=true;message(form.dataset.loading);
                     try{
                         const response=await win.fetch(form.dataset.source,{credentials:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});
                         if(!response.ok)throw Error();const source=await response.json();
@@ -40,7 +42,7 @@
                         if(id&&win.SweetCherryWorkspace)await win.SweetCherryWorkspace.select(id);
                         else if(snapshot)win.location.assign('/nodes/'+id+'?_tenantView='+encodeURIComponent(data.get('_tenantView')));
                         else win.location.reload();
-                    }catch(_){status.textContent=form.dataset.error;}finally{form.dataset.busy='false';if(form.isConnected)button.disabled=false;}
+                    }catch(_){message(form.dataset.error,true);}finally{form.dataset.busy='false';if(form.isConnected)button.disabled=false;}
                 });
             }
         }

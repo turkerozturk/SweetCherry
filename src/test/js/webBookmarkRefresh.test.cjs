@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {install}=require('../../main/resources/static/js/node/nodeWebBookmarks.js');
-async function setup({confirmed=true,stale=false,detach=false,snapshot=false,childId='123'}={}){
- const requests=[],selections=[],button={},status={};let submit;
- const form={action:'https://app.test/nodes/web-bookmarks/9/refresh',isConnected:true,hasAttribute:name=>name==='data-web-snapshot'&&snapshot,dataset:{source:'/nodes/web-bookmarks/9/source?_tenantView=t',confirm:'Overwrite?',loading:'Loading',error:'Error'},addEventListener:(event,handler)=>submit=handler,querySelector:selector=>selector==='button'?button:status};
+async function setup({confirmed=true,stale=false,detach=false,snapshot=false,childId='123',sharedStatus=false}={}){
+ const requests=[],selections=[],button={},status={},fallback={};let submit;
+ const form={closest:()=>sharedStatus?{querySelector:()=>status}:null,action:'https://app.test/nodes/web-bookmarks/9/refresh',isConnected:true,hasAttribute:name=>name==='data-web-snapshot'&&snapshot,dataset:{source:'/nodes/web-bookmarks/9/source?_tenantView=t',confirm:'Overwrite?',loading:'Loading',error:'Error'},addEventListener:(event,handler)=>submit=handler,querySelector:selector=>selector==='button'?button:sharedStatus?fallback:status};
  const win={document:{body:{},querySelectorAll:selector=>selector==='[data-web-refresh]'?[form]:[],addEventListener(){}},confirm:()=>confirmed,location:{href:'https://app.test/tree'},MutationObserver:class{observe(){}},addEventListener(){},
  FormData:class extends Map{constructor(){super([['_csrf','csrf'],['_tenantView','t']]);}},SweetCherryWorkspace:{select:id=>selections.push(id)},
  fetch:async(url,options)=>{requests.push({url,options});if(detach&&requests.length===2)form.isConnected=false;return {ok:!stale,headers:{get:()=> 'application/json'},json:async()=>requests.length===1?{revision:'r'}:{saved:true,nodeId:snapshot?childId:undefined,skippedImages:0}};}};
@@ -22,4 +22,10 @@ test('snapshot opens only the validated new child and never navigates detached v
  const copied=await setup({snapshot:true});assert.deepEqual(copied.selections,['123']);
  const invalid=await setup({snapshot:true,childId:'../other'});assert.deepEqual(invalid.selections,[]);assert.equal(invalid.status.textContent,'Error');
  const detached=await setup({snapshot:true,detach:true});assert.deepEqual(detached.selections,[]);
+});
+
+test('snapshot failures remain visible outside the closed dropdown',async()=>{
+ const failed=await setup({snapshot:true,stale:true,sharedStatus:true});
+ assert.equal(failed.status.textContent,'Error');assert.equal(failed.status.hidden,false);
+ assert.equal(failed.button.disabled,false);assert.deepEqual(failed.selections,[]);
 });

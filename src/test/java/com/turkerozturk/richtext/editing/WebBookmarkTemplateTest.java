@@ -36,6 +36,9 @@ class WebBookmarkTemplateTest {
     var savedHtml=engine.process(template,context);var savedPage=org.jsoup.Jsoup.parse(savedHtml);assertThat(savedPage.select("[data-web-bookmark]")).isEmpty();
     var refresh=savedPage.selectFirst("[data-web-refresh]:not([data-web-snapshot])");assertThat(refresh).isNotNull();assertThat(refresh.attr("action")).isEqualTo("/nodes/web-bookmarks/9/refresh");assertThat(refresh.text()).contains(language.equals("tr")?"URL’den güncelle":"Update from URL");assertThat(savedHtml).doesNotContain("??webBookmark.");
     assertThat(savedPage.selectFirst("[data-web-snapshot]").attr("action")).isEqualTo("/nodes/web-bookmarks/9/snapshot");
+    var status=savedPage.selectFirst("[data-web-operation-status]");assertThat(status).isNotNull();
+    assertThat(status.closest(".dropdown-menu,form,.workspace-title-row,.reader-controls")).isNull();
+    assertThat(status.hasAttr("hidden")).isTrue();assertThat(status.attr("role")).isEqualTo("status");
     assertThat(savedHtml).contains("Caption &lt;script&gt;literal&lt;/script&gt;");
    }
    context.setVariable("canDeleteNode",false);when(node.isContentEmpty()).thenReturn(true);

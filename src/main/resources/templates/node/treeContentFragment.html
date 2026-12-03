@@ -49,6 +49,7 @@
         <th:block th:replace="~{node/webBookmarkRefresh :: button}"></th:block>
         <a th:if="${webBookmarkSource != null}" class="node-web-bookmark-open btn btn-sm btn-outline-secondary" style="margin-left:auto;flex:none" th:href="${webBookmarkSource}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" th:title="#{webBookmark.open}" th:aria-label="#{webBookmark.open}"><img th:src="@{/img/ctbicons/ct_link_website.png}" width="24" height="24" alt=""></a>
         </div>
+        <th:block th:replace="~{node/webBookmarkRefresh :: status}"></th:block>
         </header>
         <div class="node-related-shell"><div class="node-related-layout"><div th:replace="~{node/backlinks :: panel}"></div><div class="workspace-rendered" tabindex="0" th:attr="aria-label=#{tree.content}"><th:block th:if="${dttSnapshot != null}"><th:block th:replace="~{node/dttBridge :: panel}"></th:block></th:block>
             <th:block th:unless="${dttSnapshot != null}">

@@ -30,6 +30,25 @@ class WebBookmarkTest {
         assertThat(SourceNodeTitle.parse("/home/my notes/file.html").location()).isEqualTo("/home/my notes/file.html");
         assertThat(SourceNodeTitle.display("https://name:secret@example.org Label",true)).isEqualTo("https://name:secret@example.org Label");
     }
+    @Test void explicitCaptionsPreserveFileSpacesAndInlineSymbolTokens(){
+        var n=node();
+        for(String path:List.of("file:///C:/My Notes/folder name","C:\\My Notes\\folder name","/home/my notes/folder name")){
+            n.setName(path);assertThat(SourceNodeTitle.parse(path).location()).isEqualTo(path);
+            assertThat(SourceNodeTitle.display(path,true)).isEqualTo(path);
+            n.setName(path+" | {{fa-solid fa-folder}} My notes {{ctb:ct_directory}}");
+            assertThat(SourceNodeTitle.parse(n.getName()).location()).isEqualTo(path);
+            assertThat(SourceNodeTitle.display(n.getName(),true)).isEqualTo("{{fa-solid fa-folder}} My notes {{ctb:ct_directory}}");
+            assertThat(WebBookmarkService.source(n)).contains("%20").doesNotContain("{{"," | ");
+        }
+        n.setName("https://example.org/a%20b?q=x%7Cy | {{fa-solid fa-image}} Pictures");
+        assertThat(WebBookmarkService.source(n)).isEqualTo("https://example.org/a%20b?q=x%7Cy");
+        assertThat(SourceNodeTitle.display(n.getName(),true)).isEqualTo("{{fa-solid fa-image}} Pictures");
+        n.setName("http:example.org | {{fa-solid fa-image}} Pictures");
+        assertThat(WebBookmarkService.source(n)).isEqualTo("http://example.org");
+        n.setName("https://user:secret@example.org | Caption");assertThat(WebBookmarkService.source(n)).isNull();
+        assertThat(SourceNodeTitle.display(n.getName(),true)).isEqualTo(n.getName());
+        assertThat(SourceNodeTitle.parse("https://example.org {{fa-solid fa-image}}").caption()).isEqualTo("{{fa-solid fa-image}}");
+    }
     @Test void previewIsFetchedAgainForEveryLoadAndSharedOccurrencesResolveThroughNormalNodeService(){
         var nodes=mock(NodeService.class);var importer=mock(WebContentImportService.class);var n=node();when(nodes.findDisplayNode(55)).thenReturn(n);
         when(importer.load(n.getName())).thenReturn(new WebContentImportService.Result("Title",n.getName(),"<p>First</p>",Map.of(),0),new WebContentImportService.Result("Title",n.getName(),"<p>Updated</p>",Map.of(),0));

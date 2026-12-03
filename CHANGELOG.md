@@ -4,6 +4,10 @@ SweetCherry'deki kullanıcıya dönük önemli değişiklikler bu dosyada kayded
 
 ## [Unreleased]
 
+- Fix URL-reader title/control wrapping in narrow tree, split and mobile panes; keep snapshot progress and errors visible outside the closed menu.
+- Add explicit `URL | Caption` source titles, preserving spaces in file paths and inline icon placeholders while retaining older remote captions.
+
+
 - Include stored URL notes in URL Contents and show a lightweight stored-text presence column.
 - Add confirmed, independent URL snapshot children with source timestamps, copied objects and the copy-of-remote tag, atomically fetching/storing an empty source first.
 - Support remote URL title captions in reader headings while retaining raw names in editors, and normalize repeated blank lines before storing imported snapshots.
