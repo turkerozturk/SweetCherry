@@ -21,7 +21,7 @@ public class WebBookmarkService {
     public static String source(Node node){
         if(node==null||(node.getIsReadOnly16bit()&1)==0&& !node.isReadOnly()||node.getName()==null)return null;
         if(Set.of("__sweetcherry_audit_v1__","__sweetcherry_reminders_v1__","__sweetcherry_trash_v1__").contains(java.util.Objects.requireNonNullElse(node.getTags(),"")))return null;
-        try{WebFetchPreferences.bookmarkUri(node.getName());return LocalSourcePaths.normalize(node.getName());}catch(PublicWebFetcher.Problem invalid){return null;}
+        try{String location=SourceNodeTitle.parse(node.getName()).location();WebFetchPreferences.bookmarkUri(location);return LocalSourcePaths.normalize(location);}catch(PublicWebFetcher.Problem invalid){return null;}
     }
     public static String destination(Node node){
         if(node==null||node.getHasImage()||node.getHasTable()||node.getHasCodeBox()||!node.isContentEmpty())return null;

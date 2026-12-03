@@ -20,7 +20,8 @@ public class NodeTitleService {
     @PersistenceContext private EntityManager manager;
     private final NodePropertiesService properties;
     public NodeTitleService(NodePropertiesService properties){this.properties=properties;}
-    public record Snapshot(String id,String name,String revision,String icon) {
+    public record Snapshot(String id,String name,String revision,String icon,String displayName) {
+        public Snapshot(String id,String name,String revision,String icon){this(id,name,revision,icon,name);}
         public Snapshot(String id,String name,String revision){this(id,name,revision,null);}
     }
     private record Stored(long id,String name,String tags,Long modified,Long iconBits) { }
@@ -82,7 +83,7 @@ public class NodeTitleService {
             String revision=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
             String icon=null;int encoded=(int)((row.iconBits()==null?0:row.iconBits()) & 0x7FFE);
             for(var candidate:NodeIcon.values())if(candidate.getIconIdIn16bit()==encoded){icon=candidate.name();break;}
-            return new Snapshot(Long.toString(row.id()),Objects.requireNonNullElse(row.name(),""),revision,icon);
+            return new Snapshot(Long.toString(row.id()),Objects.requireNonNullElse(row.name(),""),revision,icon,com.turkerozturk.richtext.editing.SourceNodeTitle.display(row.name(),row.iconBits()!=null&&(row.iconBits()&1)!=0));
         }catch(java.security.NoSuchAlgorithmException impossible){throw new IllegalStateException(impossible);}
     }
     private static ResponseStatusException problem(HttpStatus status,String reason){return new ResponseStatusException(status,reason);}

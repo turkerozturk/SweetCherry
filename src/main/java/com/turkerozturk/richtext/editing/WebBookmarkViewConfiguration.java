@@ -19,6 +19,7 @@ public class WebBookmarkViewConfiguration implements WebMvcConfigurer {
         @Override public void postHandle(HttpServletRequest request,HttpServletResponse response,Object handler,ModelAndView view){
             if(view!=null&&handler instanceof HandlerMethod method&&NodeController.class.isAssignableFrom(method.getBeanType())){
                 Object node=view.getModel().get("node");
+                view.addObject("nodeReadingTitle",node instanceof Node value?SourceNodeTitle.display(value.getName(),(value.getIsReadOnly16bit()&1)!=0||value.isReadOnly()):null);
                 view.addObject("webBookmarkUrl",enabled&&node instanceof Node value?WebBookmarkService.destination(value):null);
                 view.addObject("webBookmarkSource",enabled&&node instanceof Node value?WebBookmarkService.source(value):null);
             }

@@ -184,6 +184,30 @@ public class NodeDuplicationService {
         }
         return newRoot;
     }
+    /** Caller owns the transaction and source lock/revision; all embedded payloads are independent copies. */
+    public static long copySnapshotChild(Connection connection,long parent,long contentId,long timestamp,String title) throws SQLException {
+        com.turkerozturk.node.TrashSql.guardMove(connection,List.of(parent),0);
+        var tree=read(connection);var occurrence=selected(tree,parent);validateAncestors(tree,occurrence);validateContentReference(tree,occurrence);
+        if((occurrence.master==0?occurrence.id:occurrence.master)!=contentId)throw conflict();
+        long highest=Math.max(tree.realIds.stream().mapToLong(Long::longValue).max().orElse(0),tree.rows.stream().mapToLong(Row::id).max().orElse(0));
+        long sequence=tree.rows.stream().filter(row->row.parent==parent).mapToLong(Row::sequence).max().orElse(0);
+        if(highest==Long.MAX_VALUE||sequence==Long.MAX_VALUE)throw conflict();long result=highest+1;
+        copyRows(connection,"node",contentId,result,timestamp,true);
+        for(String table:List.of("image","grid","codebox"))copyRows(connection,table,contentId,result,timestamp,false);
+        String tags;long bits;
+        try(var q=connection.prepareStatement("SELECT tags,is_ro FROM node WHERE node_id=?")) {
+            q.setLong(1,result);try(var rows=q.executeQuery()){if(!rows.next())throw conflict();tags=rows.getString(1);bits=rows.getLong(2);}
+        }
+        var tagged=new LinkedHashSet<>(com.turkerozturk.node.tags.NodeTags.split(tags));tagged.add("copy-of-remote");
+        String updated=com.turkerozturk.node.tags.NodeTags.normalize(String.join(" ",tagged));
+        try(var q=connection.prepareStatement("UPDATE node SET name=?,tags=?,is_ro=? WHERE node_id=?")) {
+            q.setString(1,title);q.setString(2,updated);q.setLong(3,bits&~1L);q.setLong(4,result);if(q.executeUpdate()!=1)throw conflict();
+        }
+        try(var q=connection.prepareStatement("INSERT INTO children(node_id,father_id,sequence,master_id) VALUES(?,?,?,0)")) {
+            q.setLong(1,result);q.setLong(2,parent);q.setLong(3,sequence+1);if(q.executeUpdate()!=1)throw conflict();
+        }
+        return result;
+    }
     private static void copyRows(Connection connection,String table,long from,long to,long timestamp,boolean node) throws SQLException {
         if(!Set.of("node","image","grid","codebox").contains(table)) throw new IllegalArgumentException("Unsupported table");
         var columns=new ArrayList<String>();

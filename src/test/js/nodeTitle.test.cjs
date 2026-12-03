@@ -61,3 +61,9 @@ test('cancelling name and icon changes never writes; an icon dialog cannot updat
  const gone=setup();await gone.start();gone.iconButton.handlers.click();gone.root.isConnected=false;
  gone.iconDialog.handlers.click({target:gone.choices[1]});assert.equal(gone.iconValue.value,'CT_CIRCLE_GREEN');
 });
+
+test('URL title captions change reading text without changing the raw edit or navigation name',async()=>{
+ const raw='https://example.org Caption <b>literal</b>',caption='Caption <b>literal</b>';
+ const c=setup([{...record,name:raw,displayName:caption},{...record,name:raw,displayName:caption,revision:'b'.repeat(64)}]);
+ await c.start();assert.equal(c.input.value,raw);await c.submit();assert.equal(c.text.textContent,caption);assert.equal(c.events[0].detail.name,raw);
+});

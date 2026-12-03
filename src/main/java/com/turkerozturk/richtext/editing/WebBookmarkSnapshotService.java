@@ -18,7 +18,9 @@ public class WebBookmarkSnapshotService {
     private final RichTextEditingService editing;
     @PersistenceContext private EntityManager entityManager;
     public WebBookmarkSnapshotService(NodePropertiesService properties,ChildrenService children,RichTextEditingService editing){this.properties=properties;this.children=children;this.editing=editing;}
-    public record Source(String url,String revision){}
+    public record Source(String url,String revision,boolean empty){
+        public Source(String url,String revision){this(url,revision,false);}
+    }
     private Node target(long occurrence){
         if(!properties.writable())throw new AccessDeniedException("Read-only database");
         var place=children.findById(occurrence);if(place==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
@@ -28,7 +30,31 @@ public class WebBookmarkSnapshotService {
         return node;
     }
     @Transactional(readOnly=true)
-    public Source source(long occurrence){Node node=target(occurrence);return new Source(WebBookmarkService.source(node),revision(node));}
+    public Source source(long occurrence){Node node=target(occurrence);return new Source(WebBookmarkService.source(node),revision(node),empty(node));}
+    private boolean empty(Node node){return node.isContentEmpty()&&!node.getHasImage()&&!node.getHasTable()&&!node.getHasCodeBox();}
+    private Node locked(long occurrence,String expected){
+        entityManager.clear();Node beforeLock=target(occurrence);final long id=beforeLock.getNodeId();
+        entityManager.unwrap(org.hibernate.Session.class).doWork(c->{if(!c.getMetaData().getDatabaseProductName().equalsIgnoreCase("SQLite"))
+            try(var q=c.prepareStatement("SELECT node_id FROM node WHERE node_id=? FOR UPDATE")){q.setLong(1,id);try(var rows=q.executeQuery()){if(!rows.next())throw new ResponseStatusException(HttpStatus.CONFLICT);}}});
+        entityManager.clear();Node node=target(occurrence);
+        if(!revision(node).equals(expected))throw new ResponseStatusException(HttpStatus.CONFLICT,"URL node changed");return node;
+    }
+    @Transactional
+    public long duplicateSnapshot(long occurrence,String expected,WebContentImportService.Result downloaded){
+        Node node=locked(occurrence,expected);
+        if(empty(node)){
+            if(downloaded==null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Source needs a download");
+            save(occurrence,expected,downloaded);node=target(occurrence);
+        }else if(downloaded!=null)throw new ResponseStatusException(HttpStatus.CONFLICT,"Source changed");
+        final long contentId=node.getNodeId(),timestamp=node.getLastSaveTimestamp();
+        String prefix=java.time.format.DateTimeFormatter.ofPattern("yyyy-dd-MM HH:mm:ss: ").withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochSecond(timestamp));
+        String raw=java.util.Objects.requireNonNullElse(node.getName(),"");
+        String title=prefix+raw;
+        if(title.length()>255){int end=255-prefix.length();if(end>0&&Character.isHighSurrogate(raw.charAt(end-1)))end--;title=prefix+raw.substring(0,end);}
+        final String name=title;
+        long result=entityManager.unwrap(org.hibernate.Session.class).doReturningWork(c->com.turkerozturk.node.duplication.NodeDuplicationService.copySnapshotChild(c,occurrence,contentId,timestamp,name));
+        entityManager.clear();return result;
+    }
     private String revision(Node node){
         var objects=entityManager.unwrap(org.hibernate.Session.class).doReturningWork(c->RichTextEditingService.readObjects(c,node.getNodeId()));
         try{return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest((editing.revision(node,objects)+"\0"+node.getName()+"\0"+node.getLastSaveTimestamp()).getBytes(java.nio.charset.StandardCharsets.UTF_8)));}
@@ -36,12 +62,7 @@ public class WebBookmarkSnapshotService {
     }
     @Transactional
     public void save(long occurrence,String expected,WebContentImportService.Result result){
-        entityManager.clear();Node beforeLock=target(occurrence);
-        final long lockingId=beforeLock.getNodeId();
-        entityManager.unwrap(org.hibernate.Session.class).doWork(c->{if(!c.getMetaData().getDatabaseProductName().equalsIgnoreCase("SQLite"))
-            try(var q=c.prepareStatement("SELECT node_id FROM node WHERE node_id=? FOR UPDATE")){q.setLong(1,lockingId);try(var rows=q.executeQuery()){if(!rows.next())throw new ResponseStatusException(HttpStatus.CONFLICT);}}});
-        entityManager.clear();Node node=target(occurrence);
-        if(!revision(node).equals(expected))throw new ResponseStatusException(HttpStatus.CONFLICT,"URL node changed");
+        Node node=locked(occurrence,expected);
         var snapshot=WebSnapshotCodec.convert(result);long id=node.getNodeId();
         entityManager.unwrap(org.hibernate.Session.class).doWork(c->{
             com.turkerozturk.node.TrashSql.guardHelper(c,id);

@@ -11,7 +11,7 @@ import org.springframework.context.annotation.*;
 public class AuditConfiguration {
  static String action(Class<?> type,Method method,Object[] args){
   String name=type.getName().split("\\$")[0],m=method.getName();
-  if(name.equals("com.turkerozturk.richtext.editing.WebBookmarkSnapshotService")&&m.equals("save"))return "content.edit";
+  if(name.equals("com.turkerozturk.richtext.editing.WebBookmarkSnapshotService")&&Set.of("save","duplicateSnapshot").contains(m))return "content.edit";
   if(name.equals("com.turkerozturk.richtext.editing.RichTextEditingService")&&m.equals("save"))return "content.edit";
   if(name.equals("com.turkerozturk.node.contentediting.NodeContentEditingService")&&m.equals("update"))return "content.edit";
   if(name.equals("com.turkerozturk.node.properties.NodePropertiesService")&&m.equals("update"))return "properties.update";

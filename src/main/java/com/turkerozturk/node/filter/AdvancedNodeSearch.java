@@ -47,9 +47,7 @@ public class AdvancedNodeSearch {
   if(f.isSharedOnly())predicates.add("COALESCE(c.master_id,0)>0");
   if(f.isUrlContentsOnly()){
    predicates.add("(COALESCE(n.is_ro,0) & 1)<>0");
-   predicates.add("TRIM(REPLACE(REPLACE(REPLACE(COALESCE(n.txt,''), ?, ''), ?, ''), ?, ''))=''");
-   values.add("\t");values.add("\r");values.add("\n");
-   var protocols=List.of("http://","https://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://","file:");
+   var protocols=List.of("http:","https:","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://","file:");
    predicates.add("("+String.join(" OR ",Collections.nCopies(protocols.size(),"LOWER(COALESCE(n.name,'')) LIKE ?"))+" OR (LOWER(SUBSTR(n.name,1,1)) BETWEEN 'a' AND 'z' AND SUBSTR(n.name,2,2) IN (?,?)) OR (n.name LIKE '/%' AND n.name NOT LIKE '//%'))");
    protocols.forEach(prefix->values.add(prefix+"%"));values.add(":\\");values.add(":/");
   }
@@ -84,8 +82,8 @@ public class AdvancedNodeSearch {
   var plan=plan(f,c.getMetaData().getDatabaseProductName());long count;
   try(var q=c.prepareStatement("SELECT COUNT(*)"+FROM+plan.where())){bind(q,plan.values());try(var rs=q.executeQuery()){rs.next();count=rs.getLong(1);}}
   int page=(int)Math.min(f.getPageNumber(),Math.max(0,(count-1)/f.getPageSize()));f.setPageNumber(page);var pageable=PageRequest.of(page,f.getPageSize());if(count==0)return new PageImpl<>(List.of(),pageable,0);
-  var result=new ArrayList<Node>();String sql="SELECT c.node_id,n.name,n.tags,n.syntax,n.is_ro,n.is_richtxt,n.ts_creation,n.ts_lastsave,c.father_id,pn.name"+FROM+plan.where()+" ORDER BY "+plan.order()+" LIMIT ? OFFSET ?";
-  try(var q=c.prepareStatement(sql)){bind(q,plan.values());q.setInt(plan.values().size()+1,f.getPageSize());q.setLong(plan.values().size()+2,pageable.getOffset());try(var rs=q.executeQuery()){while(rs.next()){var n=new Node();n.setNodeId(rs.getLong(1));n.setName(rs.getString(2));n.setTags(rs.getString(3));n.setSyntax(Objects.requireNonNullElse(rs.getString(4),"plain-text"));n.setIsReadOnly16bit(rs.getLong(5));n.setIsRichText(rs.getLong(6));n.setCreationTimestamp(rs.getLong(7));n.setLastSaveTimestamp(rs.getLong(8));n.setListParentId(rs.getLong(9));n.setListParentName(rs.getString(10));n.parseNodeIconAndReadOnlyFlag();n.parseNodeTitleColorAndBoldnessAndTextType();n.setTitleColorAsHtmlHex(String.format(Locale.ROOT,"#%06X",n.getTitleColor()));result.add(n);}}}
+  var result=new ArrayList<Node>();String stored=f.isUrlContentsOnly()?"CASE WHEN LENGTH(TRIM(REPLACE(REPLACE(REPLACE(COALESCE(n.txt,''),'\t',''),'\r',''),'\n','')))>0 THEN 1 ELSE 0 END":"0";String sql="SELECT c.node_id,n.name,n.tags,n.syntax,n.is_ro,n.is_richtxt,n.ts_creation,n.ts_lastsave,c.father_id,pn.name,"+stored+FROM+plan.where()+" ORDER BY "+plan.order()+" LIMIT ? OFFSET ?";
+  try(var q=c.prepareStatement(sql)){bind(q,plan.values());q.setInt(plan.values().size()+1,f.getPageSize());q.setLong(plan.values().size()+2,pageable.getOffset());try(var rs=q.executeQuery()){while(rs.next()){var n=new Node();n.setNodeId(rs.getLong(1));n.setName(rs.getString(2));n.setTags(rs.getString(3));n.setSyntax(Objects.requireNonNullElse(rs.getString(4),"plain-text"));n.setIsReadOnly16bit(rs.getLong(5));n.setIsRichText(rs.getLong(6));n.setCreationTimestamp(rs.getLong(7));n.setLastSaveTimestamp(rs.getLong(8));n.setListParentId(rs.getLong(9));n.setListParentName(rs.getString(10));n.setListHasContent(rs.getBoolean(11));n.parseNodeIconAndReadOnlyFlag();n.parseNodeTitleColorAndBoldnessAndTextType();n.setTitleColorAsHtmlHex(String.format(Locale.ROOT,"#%06X",n.getTitleColor()));result.add(n);}}}
   breadcrumbs(c,result);return new PageImpl<>(result,pageable,count);
  }
  private static void bind(PreparedStatement query,List<Object> values)throws SQLException{for(int i=0;i<values.size();i++)query.setObject(i+1,values.get(i));}

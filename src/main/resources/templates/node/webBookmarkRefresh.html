@@ -2,3 +2,11 @@
               th:action="@{/nodes/web-bookmarks/{id}/refresh(id=${requestedNodeId})}" method="post" data-web-refresh
               th:attr="data-source=@{/nodes/web-bookmarks/{id}/source(id=${requestedNodeId},_tenantView=${tenantViewToken})},data-confirm=#{webBookmark.overwriteConfirm},data-loading=#{webBookmark.refreshing},data-error=#{webBookmark.error},data-skipped=#{webBookmark.skipped}">
         <input type="hidden" name="_tenantView" th:value="${tenantViewToken}"><button class="btn btn-sm btn-outline-primary" type="submit" th:title="#{webBookmark.refresh}" th:aria-label="#{webBookmark.refresh}"><i class="fas fa-cloud-download-alt" aria-hidden="true"></i> <span th:text="#{webBookmark.refresh}"></span></button><small role="status" data-web-refresh-status></small></form></div>
+<div xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="snapshot(view)" th:remove="tag">
+<form th:if="${webBookmarkSource != null and canDeleteNode == true}" sec:authorize="hasRole('ADMIN')" method="post"
+      th:action="@{/nodes/web-bookmarks/{id}/snapshot(id=${requestedNodeId})}" data-web-refresh data-web-snapshot
+      th:attr="data-source=@{/nodes/web-bookmarks/{id}/source(id=${requestedNodeId},_tenantView=${tenantViewToken})},data-confirm=#{webBookmark.snapshotConfirm},data-loading=#{webBookmark.snapshotting},data-error=#{webBookmark.error},data-skipped=#{webBookmark.skipped},data-view=${view}">
+<input type="hidden" name="_tenantView" th:value="${tenantViewToken}">
+<button type="submit" class="dropdown-item"><i class="fas fa-camera me-2" aria-hidden="true"></i><span th:text="#{webBookmark.snapshot}"></span></button>
+<small role="status" data-web-refresh-status></small>
+</form></div>

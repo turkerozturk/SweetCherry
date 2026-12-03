@@ -13,9 +13,22 @@ class WebBookmarkTest {
         var n=node();assertThat(WebBookmarkService.destination(n)).isEqualTo(n.getName());
         n.setReadOnly(false);assertThat(WebBookmarkService.destination(n)).isNull();n.setReadOnly(true);
         n.setTxt("Keep this content");assertThat(WebBookmarkService.destination(n)).isNull();n.setTxt("");
-        for(String value:List.of("Normal name","javascript:alert(1)","https://user:pass@example.org/","https://example.org/a b")){n.setName(value);assertThat(WebBookmarkService.destination(n)).isNull();}
+        for(String value:List.of("Normal name","javascript:alert(1)","https://user:pass@example.org/")){n.setName(value);assertThat(WebBookmarkService.destination(n)).isNull();}
         n=node();n.setSyntax("custom-colors");n.setTxt("<node><rich_text>\n</rich_text></node>");assertThat(WebBookmarkService.destination(n)).isNotNull();
         n.setHasImage(true);assertThat(WebBookmarkService.destination(n)).isNull();n.setHasImage(false);n.setHasTable(true);assertThat(WebBookmarkService.destination(n)).isNull();n.setHasTable(false);n.setHasCodeBox(true);assertThat(WebBookmarkService.destination(n)).isNull();
+    }
+    @Test void remoteCaptionsKeepTheRawEditableNameAndOnlyTheUrlIsFetched(){
+        var n=node();n.setName("http:www.google.com Search page");
+        assertThat(WebBookmarkService.source(n)).isEqualTo("http://www.google.com");
+        assertThat(SourceNodeTitle.display(n.getName(),true)).isEqualTo("Search page");
+        assertThat(n.getName()).isEqualTo("http:www.google.com Search page");
+        assertThat(SourceNodeTitle.display(n.getName(),false)).isEqualTo(n.getName());
+        n.setName("https://example.org/a?q=1#part Title <b>literal</b>");
+        assertThat(WebBookmarkService.source(n)).isEqualTo("https://example.org/a?q=1#part");
+        assertThat(SourceNodeTitle.display(n.getName(),true)).isEqualTo("Title <b>literal</b>");
+        assertThat(SourceNodeTitle.parse("C:\\My Notes\\file.html").location()).isEqualTo("C:\\My Notes\\file.html");
+        assertThat(SourceNodeTitle.parse("/home/my notes/file.html").location()).isEqualTo("/home/my notes/file.html");
+        assertThat(SourceNodeTitle.display("https://name:secret@example.org Label",true)).isEqualTo("https://name:secret@example.org Label");
     }
     @Test void previewIsFetchedAgainForEveryLoadAndSharedOccurrencesResolveThroughNormalNodeService(){
         var nodes=mock(NodeService.class);var importer=mock(WebContentImportService.class);var n=node();when(nodes.findDisplayNode(55)).thenReturn(n);

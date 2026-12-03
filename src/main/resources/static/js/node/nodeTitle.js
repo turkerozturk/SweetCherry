@@ -79,7 +79,7 @@
             if(iconValue?.value&&iconValue.value!==state.record.icon)body.set('icon',iconValue.value);
             const csrf=form.querySelector('input[name="_csrf"]');if(csrf)body.set(csrf.name,csrf.value);
             try{const result=await request('POST',body);if(generation!==state.generation||!root.isConnected)return;
-                root.querySelector('[data-title-text]').textContent=result.name;state.saving=false;close();
+                root.querySelector('[data-title-text]').textContent=result.displayName||result.name;state.saving=false;close();
                 document.dispatchEvent(new CustomEvent('sweetcherry:node-renamed',{detail:{id:result.id,name:result.name}}));
             }catch(error){if(root.isConnected){status.textContent=root.dataset['title'+error.message[0].toUpperCase()+error.message.slice(1)]||root.dataset.titleError;state.record=null;}}
             finally{state.saving=false;input.disabled=!state.record;save.disabled=!state.record;cancel.disabled=false;if(iconButton)iconButton.disabled=!state.record;}

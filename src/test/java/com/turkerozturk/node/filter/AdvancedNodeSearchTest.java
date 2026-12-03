@@ -27,7 +27,7 @@ class AdvancedNodeSearchTest {
   try(var q=connection.createStatement()){q.execute("UPDATE node SET name='file:///not-an-existing-file.html',txt='',is_ro=1 WHERE node_id=2");q.execute("PRAGMA query_only=ON");}
   var form=new FormSearch();form.setUrlContentsOnly(true);assertThat(ids(form)).containsExactly(2L);
  }
- @Test void urlContentsRequireProtocolReadOnlyAndEmptyTextIncludingSharedOccurrences()throws Exception{
+ @Test void urlContentsIncludeSavedTextAndSharedOccurrencesWhileRetainingProtocolAndLockRules()throws Exception{
   var protocols=List.of("https://","HTTP://","rss:","feed:","ftp://","ftps://","sftp://","webdav://","webdavs://");
   try(var q=connection.prepareStatement("INSERT INTO node VALUES(?, ?, ?, '', 'plain-text', ?, 0, 1, 2)");var c=connection.prepareStatement("INSERT INTO children VALUES(?,2,0)")){
    for(int i=0;i<protocols.size();i++){
@@ -38,16 +38,19 @@ class AdvancedNodeSearchTest {
   }
   try(var q=connection.createStatement()){q.execute("INSERT INTO children VALUES(1000,4,100)");q.execute("PRAGMA query_only=ON");}
   var f=new FormSearch();f.setUrlContentsOnly(true);f.setSortBy("id");f.setSortDirection("asc");
-  assertThat(ids(f)).containsExactly(100L,101L,102L,103L,104L,105L,106L,107L,108L,1000L);
-  var alias=AdvancedNodeSearch.search(connection,f).getContent().get(9);assertThat(alias.getListParentId()).isEqualTo(4);assertThat(alias.getName()).isEqualTo("https://example.test/path");
-  f.setPageSize(2);var first=AdvancedNodeSearch.search(connection,f);assertThat(first.getTotalElements()).isEqualTo(10);assertThat(first.getContent()).extracting(n->n.getNodeId()).containsExactly(100L,101L);
-  f.setPageNumber(4);assertThat(ids(f)).containsExactly(108L,1000L);
+  assertThat(ids(f)).containsExactly(100L,101L,102L,103L,104L,105L,106L,107L,108L,201L,204L,1000L);
+  var found=AdvancedNodeSearch.search(connection,f).getContent();
+  assertThat(found.stream().filter(n->n.getNodeId()==201).findFirst().orElseThrow().isListHasContent()).isTrue();
+  assertThat(found.stream().filter(n->n.getNodeId()==100).findFirst().orElseThrow().isListHasContent()).isFalse();
+  var alias=found.stream().filter(n->n.getNodeId()==1000).findFirst().orElseThrow();assertThat(alias.getListParentId()).isEqualTo(4);assertThat(alias.getName()).isEqualTo("https://example.test/path");
+  f.setPageSize(2);var first=AdvancedNodeSearch.search(connection,f);assertThat(first.getTotalElements()).isEqualTo(12);assertThat(first.getContent()).extracting(n->n.getNodeId()).containsExactly(100L,101L);
+  f.setPageNumber(5);assertThat(ids(f)).containsExactly(204L,1000L);
  }
  @Test void urlContentsUsePortableParameterizedSql(){
   var f=new FormSearch();f.setUrlContentsOnly(true);
   for(String product:List.of("SQLite","MariaDB","PostgreSQL")){
-   var plan=AdvancedNodeSearch.plan(f,product);assertThat(plan.where()).contains("COALESCE(n.is_ro,0) & 1","REPLACE(","LOWER(COALESCE(n.name,'')) LIKE ?");
-   assertThat(plan.values()).contains("\t","\r","\n","http://%","https://%","rss:%","ftp://%");
+   var plan=AdvancedNodeSearch.plan(f,product);assertThat(plan.where()).contains("COALESCE(n.is_ro,0) & 1","LOWER(COALESCE(n.name,'')) LIKE ?");
+   assertThat(plan.values()).contains("http:%","https:%","rss:%","ftp://%");
   }
  }
  @Test void everyStyleCanBeRequiredExcludedOrIgnoredIncludingSharedReferences()throws Exception{

@@ -33,6 +33,19 @@ public class WebBookmarkController {
         try{var imported=service.download(source.url());if(!current(session,_tenantView))return error(409,"changed");snapshots.save(id,revision,imported);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("saved",true,"skippedImages",imported.skippedImages()));}
         catch(PublicWebFetcher.Problem problem){return error(problem.code.equals("busy")?429:422,problem.code);}
     }
+    @PostMapping("/nodes/web-bookmarks/{id}/snapshot")
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> duplicateSnapshot(@PathVariable long id,@RequestParam String _tenantView,@RequestParam String revision,
+            @RequestParam boolean confirmed,jakarta.servlet.http.HttpSession session){
+        if(!enabled)return error(404,"disabled");if(!confirmed)return error(400,"confirmation");
+        var source=snapshots.source(id);if(!source.revision().equals(revision))return error(409,"changed");
+        try {
+            var imported=source.empty()?service.download(source.url()):null;
+            if(!current(session,_tenantView))return error(409,"changed");
+            long child=snapshots.duplicateSnapshot(id,revision,imported);
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of("saved",true,"nodeId",Long.toString(child),"skippedImages",imported==null?0:imported.skippedImages()));
+        }catch(PublicWebFetcher.Problem problem){return error(problem.code.equals("busy")?429:422,problem.code);}
+    }
     private boolean current(jakarta.servlet.http.HttpSession session,String token){
         try{return token.equals(session.getAttribute(com.turkerozturk.multipledatabases.TenantContext.SESSION_VARIABLE__TENANT_VIEW_TOKEN));}catch(IllegalStateException expired){return false;}
     }

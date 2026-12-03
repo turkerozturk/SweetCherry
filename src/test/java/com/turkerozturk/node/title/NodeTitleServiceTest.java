@@ -29,6 +29,15 @@ class NodeTitleServiceTest {
         ReflectionTestUtils.setField(value,"manager",manager);return value;
     }
     NodePropertiesService properties(){var properties=mock(NodePropertiesService.class);when(properties.writable()).thenReturn(true);var node=new Node();node.setTags("tags");when(properties.realNode(anyLong())).thenReturn(node);return properties;}
+    @Test void urlTitleEditorKeepsRawNameWhileReadingUsesTheCaption()throws Exception{
+        try(var c=database()) {
+            try(var q=c.createStatement()){q.execute("UPDATE node SET name='http:example.org Old caption',is_ro=89 WHERE node_id=1");}
+            var service=service(c,properties());var state=service.open(1);
+            assertThat(state.name()).isEqualTo("http:example.org Old caption");assertThat(state.displayName()).isEqualTo("Old caption");
+            var renamed=service.save(1,"https://example.org New caption",state.revision());
+            assertThat(renamed.name()).isEqualTo("https://example.org New caption");assertThat(renamed.displayName()).isEqualTo("New caption");
+        }
+    }
     @Test void renameChangesOnlyNameAndTimestampAndReturnsNewRevision()throws Exception{
         try(var c=database()){
             var service=service(c,properties());var before=service.open(1);

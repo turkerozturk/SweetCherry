@@ -46,6 +46,16 @@ class NodeTimelineTest {
             verify(search,times(2)).search(any());
         }finally{com.turkerozturk.multipledatabases.TenantContext.clear();}
     }
+    @Test void onlyUrlContentsAddAStoredContentColumn()throws Exception {
+        var controller=new NodeController();var search=mock(com.turkerozturk.node.filter.AdvancedNodeSearch.class);ReflectionTestUtils.setField(controller,"advancedSearch",search);
+        var empty=new Node();empty.setNodeId(1);empty.setName("https://example.org Empty");empty.setListHasContent(false);
+        var saved=new Node();saved.setNodeId(2);saved.setName("https://example.org Saved");saved.setListHasContent(true);
+        when(search.search(any())).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(empty,saved)));
+        var model=new ExtendedModelMap();controller.getUrlContents(model,"50","name","asc");
+        var page=org.jsoup.Jsoup.parse(render(model));assertThat(page.select("thead th")).hasSize(6);
+        assertThat(page.select("tbody tr").get(0).children().last().text()).isEqualTo("No");assertThat(page.select("tbody tr").get(1).children().last().text()).isEqualTo("Yes");
+        model=new ExtendedModelMap();controller.getTimelineModified(model,"50","name","asc");assertThat(org.jsoup.Jsoup.parse(render(model)).select("thead th")).hasSize(5);
+    }
     @Test void sharedNodesUseTimelineTemplateAndKeepFilterAcrossSortingAndLimits()throws Exception{
         var controller=new NodeController();var service=mock(com.turkerozturk.node.filter.AdvancedNodeSearch.class);
         ReflectionTestUtils.setField(controller,"advancedSearch",service);when(service.search(any())).thenReturn(org.springframework.data.domain.Page.empty());
@@ -115,6 +125,7 @@ class NodeTimelineTest {
     }
     private String render(ExtendedModelMap model) throws Exception {
         var messages = new StaticMessageSource();
+        messages.addMessage("timeline.column.hasContent",Locale.ENGLISH,"Has content");messages.addMessage("timeline.contentYes",Locale.ENGLISH,"Yes");messages.addMessage("timeline.contentNo",Locale.ENGLISH,"No");
         messages.addMessage("timeline.urlContents", Locale.ENGLISH, "URL Contents");
         messages.addMessage("timeline.created", Locale.ENGLISH, "Created");
         messages.addMessage("timeline.modified", Locale.ENGLISH, "Modified");

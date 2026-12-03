@@ -4,6 +4,10 @@ SweetCherry'deki kullanıcıya dönük önemli değişiklikler bu dosyada kayded
 
 ## [Unreleased]
 
+- Include stored URL notes in URL Contents and show a lightweight stored-text presence column.
+- Add confirmed, independent URL snapshot children with source timestamps, copied objects and the copy-of-remote tag, atomically fetching/storing an empty source first.
+- Support remote URL title captions in reader headings while retaining raw names in editors, and normalize repeated blank lines before storing imported snapshots.
+
 ## [1.16.0] - 2026-12-01
 
 - Added editable Word (.docx) and LibreOffice Writer (.odt) node/branch exports through the shared PDF options wizard, including embedded images and symbols, native tables, bookmarks, linked contents and page options.

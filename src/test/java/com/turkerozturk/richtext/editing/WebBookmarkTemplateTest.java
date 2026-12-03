@@ -31,10 +31,12 @@ class WebBookmarkTemplateTest {
     var source=page.selectFirst(".node-web-bookmark-open");assertThat(source.attr("href")).isEqualTo(node.getName());assertThat(source.attr("target")).isEqualTo("_blank");assertThat(source.attr("rel")).contains("noopener","noreferrer");assertThat(source.selectFirst("img").attr("src")).endsWith("/ct_link_website.png");
     assertThat(source.parent().children().last()).isSameAs(source);assertThat(html).doesNotContain("??webBookmark.");
    }
-   context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",node.getName());context.setVariable("canDeleteNode",true);when(node.isContentEmpty()).thenReturn(false);when(node.getTxt()).thenReturn("Stored content");
+   context.setVariable("nodeReadingTitle","Caption <script>literal</script>");context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",node.getName());context.setVariable("canDeleteNode",true);when(node.isContentEmpty()).thenReturn(false);when(node.getTxt()).thenReturn("Stored content");
    for(String template:List.of("node/treeContentFragment","node/mobileReader")){
     var savedHtml=engine.process(template,context);var savedPage=org.jsoup.Jsoup.parse(savedHtml);assertThat(savedPage.select("[data-web-bookmark]")).isEmpty();
-    var refresh=savedPage.selectFirst("[data-web-refresh]");assertThat(refresh).isNotNull();assertThat(refresh.attr("action")).isEqualTo("/nodes/web-bookmarks/9/refresh");assertThat(refresh.text()).contains(language.equals("tr")?"URL’den güncelle":"Update from URL");assertThat(savedHtml).doesNotContain("??webBookmark.");
+    var refresh=savedPage.selectFirst("[data-web-refresh]:not([data-web-snapshot])");assertThat(refresh).isNotNull();assertThat(refresh.attr("action")).isEqualTo("/nodes/web-bookmarks/9/refresh");assertThat(refresh.text()).contains(language.equals("tr")?"URL’den güncelle":"Update from URL");assertThat(savedHtml).doesNotContain("??webBookmark.");
+    assertThat(savedPage.selectFirst("[data-web-snapshot]").attr("action")).isEqualTo("/nodes/web-bookmarks/9/snapshot");
+    assertThat(savedHtml).contains("Caption &lt;script&gt;literal&lt;/script&gt;");
    }
    context.setVariable("canDeleteNode",false);when(node.isContentEmpty()).thenReturn(true);
    context.setVariable("webBookmarkUrl",null);context.setVariable("webBookmarkSource",null);var normal=org.jsoup.Jsoup.parse(engine.process("node/treeContentFragment",context));assertThat(normal.select("[data-web-bookmark],.node-web-bookmark-open")).isEmpty();assertThat(normal.select(".node-empty-content")).hasSize(1);

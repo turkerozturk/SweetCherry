@@ -34,8 +34,12 @@
                         const result=await saved.json();if(result.saved!==true)throw Error();
                         if(!form.isConnected)return;
                         if(result.skippedImages>0)win.alert?.(form.dataset.skipped.replace('{count}',String(result.skippedImages)));
-                        const id=form.action.match(/web-bookmarks\/(\d+)/)?.[1];
-                        if(id&&win.SweetCherryWorkspace)await win.SweetCherryWorkspace.select(id);else win.location.reload();
+                        const snapshot=form.hasAttribute?.('data-web-snapshot');
+                        const id=snapshot?result.nodeId:form.action.match(/web-bookmarks\/(\d+)/)?.[1];
+                        if(snapshot&&!(typeof id==='string'&&/^[1-9][0-9]*$/.test(id)))throw Error();
+                        if(id&&win.SweetCherryWorkspace)await win.SweetCherryWorkspace.select(id);
+                        else if(snapshot)win.location.assign('/nodes/'+id+'?_tenantView='+encodeURIComponent(data.get('_tenantView')));
+                        else win.location.reload();
                     }catch(_){status.textContent=form.dataset.error;}finally{form.dataset.busy='false';if(form.isConnected)button.disabled=false;}
                 });
             }

@@ -255,6 +255,10 @@ public class Node {
         */
     }
 
+    @Transient private boolean listHasContent;
+    public boolean isListHasContent(){return listHasContent;}
+    public void setListHasContent(boolean value){listHasContent=value;}
+
     /** View-only empty state; rich-text markup alone is not content, embedded objects are. */
     @Transient
     @com.fasterxml.jackson.annotation.JsonIgnore

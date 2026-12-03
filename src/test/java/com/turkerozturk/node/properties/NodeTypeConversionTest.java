@@ -59,6 +59,39 @@ class NodeTypeConversionTest {
             assertThat(r.next()).isTrue();assertThat(r.getInt(1)).isEqualTo(1);assertThat(r.getInt(2)).isEqualTo(1);assertThat(r.getLong(3)).isEqualTo(2);
         }
     }
+    @Test void duplicateUrlSnapshotCopiesExistingObjectsAsAnEditableChildOfTheSelectedSharedOccurrence()throws Exception{
+        sql("UPDATE node SET name='https://example.org Label',is_ro=29,tags='work copy-of-remote' WHERE node_id=2");
+        var state=snapshots.source(11);assertThat(state.empty()).isFalse();
+        long copy=snapshots.duplicateSnapshot(11,state.revision(),null);
+        String prefix=java.time.format.DateTimeFormatter.ofPattern("yyyy-dd-MM HH:mm:ss: ").withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochSecond(100));
+        try(var c=source.getConnection();var q=c.prepareStatement("SELECT n.name,n.tags,n.is_ro,n.ts_creation,n.ts_lastsave,c.father_id,c.master_id,c.sequence,n.txt FROM node n JOIN children c ON c.node_id=n.node_id WHERE n.node_id=?")){
+            q.setLong(1,copy);try(var r=q.executeQuery()){
+                assertThat(r.next()).isTrue();assertThat(r.getString(1)).isEqualTo(prefix+"https://example.org Label");assertThat(r.getString(2)).isEqualTo("work copy-of-remote");
+                assertThat(r.getLong(3)).isEqualTo(28);assertThat(r.getLong(4)).isEqualTo(100);assertThat(r.getLong(5)).isEqualTo(100);assertThat(r.getLong(6)).isEqualTo(11);assertThat(r.getLong(7)).isZero();assertThat(r.getLong(8)).isGreaterThan(1);assertThat(r.getString(9)).contains("ABCD");
+            }
+            try(var count=c.createStatement();var r=count.executeQuery("SELECT (SELECT COUNT(*) FROM image WHERE node_id="+copy+"),(SELECT COUNT(*) FROM grid WHERE node_id="+copy+"),(SELECT COUNT(*) FROM codebox WHERE node_id="+copy+"),(SELECT ts_lastsave FROM node WHERE node_id=2)")){
+                r.next();assertThat(r.getInt(1)).isEqualTo(2);assertThat(r.getInt(2)).isEqualTo(1);assertThat(r.getInt(3)).isEqualTo(1);assertThat(r.getLong(4)).isEqualTo(100);
+            }
+        }
+        editor.open(copy);
+        sql("UPDATE image SET png=X'090909' WHERE node_id="+copy);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT hex(png) FROM image WHERE node_id=2 AND offset=0")){r.next();assertThat(r.getString(1)).isEqualTo("010203");}
+    }
+    @Test void emptyUrlSnapshotRefreshAndChildCreationCommitTogetherAndRollbackTogether()throws Exception{
+        sql("UPDATE node SET name='http:example.org Saved label',is_ro=1,syntax='plain-text',txt='',has_image=0,has_table=0,has_codebox=0 WHERE node_id=2");
+        sql("DELETE FROM image WHERE node_id=2");sql("DELETE FROM grid WHERE node_id=2");sql("DELETE FROM codebox WHERE node_id=2");
+        var state=snapshots.source(11);assertThat(state.empty()).isTrue();
+        var imported=new com.turkerozturk.richtext.editing.WebContentImportService.Result("",state.url(),"<div><p>Fresh</p></div><br/><br/><br/><p>Saved</p>",Map.of(),0);
+        sql("CREATE TRIGGER refuse_url_child BEFORE INSERT ON children WHEN NEW.father_id=11 BEGIN SELECT RAISE(ABORT,'child failure'); END");
+        assertThatThrownBy(()->snapshots.duplicateSnapshot(11,state.revision(),imported)).isInstanceOf(RuntimeException.class);
+        assertThat(snapshots.source(11).revision()).isEqualTo(state.revision());assertThat(snapshots.source(11).empty()).isTrue();
+        sql("DROP TRIGGER refuse_url_child");long copy=snapshots.duplicateSnapshot(11,state.revision(),imported);
+        try(var c=source.getConnection();var q=c.createStatement();var r=q.executeQuery("SELECT a.txt,b.txt,a.ts_lastsave,b.ts_creation,a.is_ro,b.is_ro FROM node a JOIN node b ON b.node_id="+copy+" WHERE a.node_id=2")){
+            r.next();assertThat(r.getString(1)).isEqualTo(r.getString(2));assertThat(r.getLong(3)).isEqualTo(r.getLong(4)).isGreaterThan(100);assertThat(r.getLong(5)&1).isEqualTo(1);assertThat(r.getLong(6)&1).isZero();
+            var text=new com.turkerozturk.richtext.experimental.RichTextXmlReader().read(r.getString(1)).runs().stream().map(run->run.text()).collect(java.util.stream.Collectors.joining());assertThat(text).contains("Fresh","Saved").doesNotContain("\n\n\n");
+        }
+        assertThatThrownBy(()->snapshots.duplicateSnapshot(11,state.revision(),null)).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+    }
     @Test void titleStylesPersistWithoutChangingTextObjectsOrSharedReferences()throws Exception {
         service.update(2,"Styled",true,TitleColor.RED,NodeIcon.CT_HOME,false,null,null,null,null,null,
                 false,null,true,true,true);
