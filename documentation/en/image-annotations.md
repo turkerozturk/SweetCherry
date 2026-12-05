@@ -13,3 +13,10 @@ Replacement requires ADMIN, CSRF, the current tenant token, a writable connectio
 Static PNG, JPEG and BMP sources are accepted, up to 16 MiB, 8192 pixels per edge and 12 million pixels in total. Animated PNGs, GIF/WebP/TIFF/SVG and other image formats, anchors, LaTeX/non-image attachments, changed dimensions and protected helpers are rejected. Uploaded PNGs are decoded and re-encoded on the server; concurrent opening/saving is bounded. The first version does not provide text labels, object selection/repositioning, cropping or resizing. Reset removes only the current unsaved strokes, not pixels that were already part of the opened image.
 
 JPEG/BMP sources are converted to PNG when opened; saves always write PNG. This avoids another lossy JPEG encoding step and preserves the decoded pixels, but may increase file size. JPEG EXIF orientation (including mirroring) is applied before editing; other source metadata is not retained by conversion. Output is still stored in the existing `image.png` BLOB column. No schema changes are needed.
+
+
+## Images in reading views
+
+Click a content image, or focus it and press Enter/Space, to open a viewport-filling preview. Close (or Escape) returns to the same content without navigating; the original image regains focus. The toolbar offers opening the original in a new tab and, for administrators on writable notes, annotation of local CTB images. Unicode/inline-symbol icons and editor images are excluded. A same-origin split pane opens the preview over the parent workspace.
+
+Annotation links identify the actual source image, including images embedded from another node, while the return destination keeps the displayed occurrence. The editor offers **Back to content** when opened from a note, or the gallery link otherwise. A successful overwrite returns automatically to that destination; failed saves stay in the editor. Existing unsaved-change confirmations, tenant/revision/CSRF checks and read-only enforcement remain in place. Return destinations are constructed from known local view types and numeric node IDs, never an arbitrary URL.

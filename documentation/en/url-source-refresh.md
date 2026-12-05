@@ -37,3 +37,5 @@ Live previews use HTML browser layout. Stored content is converted to CherryTree
 URL title controls wrap on narrow tree/split/mobile panes instead of squeezing the heading into a vertical column. Snapshot menu text wraps within the viewport. Download/copy progress and failures remain visible outside the dropdown, even after it closes.
 
 Snapshot actions use explicit delegated clicks, including clicks on the camera icon or label, so menus inserted during tree navigation do not require individual form handlers. The command still asks for confirmation and uses the existing CSRF, tenant and source-revision checks. It is shown only for eligible read-only URL sources on writable databases.
+
+The refresh-control fragment uses a unique name so the snapshot action is emitted only once, inside the Add menu.

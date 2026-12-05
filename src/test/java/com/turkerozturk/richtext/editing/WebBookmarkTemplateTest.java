@@ -35,6 +35,8 @@ class WebBookmarkTemplateTest {
    for(String template:List.of("node/treeContentFragment","node/mobileReader")){
     var savedHtml=engine.process(template,context);var savedPage=org.jsoup.Jsoup.parse(savedHtml);assertThat(savedPage.select("[data-web-bookmark]")).isEmpty();
     var refresh=savedPage.selectFirst("[data-web-refresh]:not([data-web-snapshot])");assertThat(refresh).isNotNull();assertThat(refresh.attr("action")).isEqualTo("/nodes/web-bookmarks/9/refresh");assertThat(refresh.text()).contains(language.equals("tr")?"URL’den güncelle":"Update from URL");assertThat(savedHtml).doesNotContain("??webBookmark.");
+    assertThat(savedPage.select("button[data-web-action]")).hasSize(1);
+    assertThat(savedPage.selectFirst("button[data-web-action]").closest(".dropdown-menu")).isNotNull();
     var snapshot=savedPage.selectFirst("[data-web-snapshot]");assertThat(snapshot.attr("action")).isEqualTo("/nodes/web-bookmarks/9/snapshot");
     assertThat(snapshot.selectFirst("button[data-web-action]").attr("type")).isEqualTo("button");
     assertThat(snapshot.previousElementSibling().select("button[data-duplicate]").eachAttr("data-duplicate")).containsExactly("single","subtree");

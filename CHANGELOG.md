@@ -4,6 +4,10 @@ SweetCherry'deki kullanıcıya dönük önemli değişiklikler bu dosyada kayded
 
 ## [Unreleased]
 
+- Add a full-screen reading-image preview with annotation, original-tab and close controls; return from annotation to the originating note or gallery.
+- Remove the stray snapshot button caused by the ambiguous `button` fragment selector.
+
+
 - Make URL snapshot menu actions respond to delegated icon/label clicks, place them directly after subtree duplication, and refresh cached action scripts.
 - Open inline title editing by clicking the heading or pressing Enter/Space, retaining permission checks and text selection.
 

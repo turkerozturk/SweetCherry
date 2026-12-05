@@ -30,20 +30,6 @@
         const reading = content.querySelector('.workspace-rendered, .workspace-root-content');
         reading?.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
     });
-    /** Open the original image in a separate tab, preserving the selected node and tree. */
-    function openContentImage(image) {
-        const source = image.currentSrc || image.src;
-        if (!source) return;
-        const target = new URL(source, location.origin);
-        if (['http:', 'https:', 'blob:'].includes(target.protocol) || /^data:image\//i.test(source)) {
-            window.open(source, '_blank', 'noopener,noreferrer');
-        }
-    }
-    content.addEventListener('keydown', event => {
-        if ((event.key === 'Enter' || event.key === ' ') && event.target.matches('.workspace-rendered img:not(.sc-inline-icon)')) {
-            event.preventDefault(); openContentImage(event.target);
-        }
-    });
     const splitter = document.getElementById('workspace-splitter');
     const embedded = window.SweetCherrySplitState?.embedded(window) === true;
     const storageKey = 'sweetcherry-tree:' + token + (embedded ? ':split-pane' : '');
@@ -314,7 +300,7 @@
     workspace.addEventListener('click', event => {
         const contentImage = event.target.closest('.workspace-rendered img:not(.sc-inline-icon)');
         if (contentImage && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-            event.preventDefault(); openContentImage(contentImage); return;
+            event.preventDefault(); window.SweetCherryImageViewer?.open(contentImage); return;
         }
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         const link = event.target.closest('a[href]');

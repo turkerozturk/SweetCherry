@@ -1,0 +1,7 @@
+<dialog xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:fragment="imageViewer" id="node-image-viewer" th:aria-label="#{imageViewer.title}">
+<div class="node-image-viewer-tools">
+<a sec:authorize="hasRole('ADMIN')" hidden data-image-viewer-edit class="btn btn-primary"><i class="fas fa-pencil-alt" aria-hidden="true"></i> <span th:text="#{imageViewer.edit}"></span></a>
+<a data-image-viewer-open target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary"><i class="fas fa-external-link-alt" aria-hidden="true"></i> <span th:text="#{imageViewer.open}"></span></a>
+<button data-image-viewer-close type="button" class="btn btn-secondary"><i class="fas fa-times" aria-hidden="true"></i> <span th:text="#{imageViewer.close}"></span></button>
+</div><div class="node-image-viewer-stage"><img data-image-viewer-image alt=""></div>
+</dialog>

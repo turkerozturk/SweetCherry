@@ -16,8 +16,16 @@ public class ImageAnnotationController {
     private final ImageAnnotationService service;
     private final java.util.concurrent.Semaphore encoders=new java.util.concurrent.Semaphore(2);
     public ImageAnnotationController(ImageAnnotationService service){this.service=service;}
-    @GetMapping("/annotate") public String page(@PathVariable long nodeId,@PathVariable int offset,Model model,HttpServletResponse response){
+    @GetMapping("/annotate") public String page(@PathVariable long nodeId,@PathVariable int offset,Model model,HttpServletResponse response,HttpServletRequest request,
+            @RequestParam(defaultValue="gallery") String returnView,@RequestParam(required=false) Long returnNode){
         if(nodeId<=0||offset<0)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        String view=java.util.Set.of("tree","reader").contains(returnView)?returnView:"gallery";
+        long back=returnNode!=null&&returnNode>0?returnNode:nodeId;
+        String path=request.getContextPath()+(view.equals("tree")?"/tree":view.equals("reader")?"/nodes/"+back:"/image-gallery");
+        var destination=org.springframework.web.util.UriComponentsBuilder.fromPath(path);
+        if(view.equals("tree"))destination.queryParam("nodeId",back);
+        String token=request.getParameter("_tenantView");if(token!=null)destination.queryParam("_tenantView",token);
+        model.addAttribute("annotationReturnUrl",destination.build().encode().toUriString());model.addAttribute("annotationReturnContent",!view.equals("gallery"));
         response.setHeader("Cache-Control","no-store");model.addAttribute("annotationNode",nodeId);model.addAttribute("annotationOffset",offset);return "gallery/annotate";
     }
     @GetMapping("/annotation") @ResponseBody

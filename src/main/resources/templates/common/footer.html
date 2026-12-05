@@ -17,6 +17,9 @@
 <!-- javascript kutuphaneleri icin diger bir fragment -->
 <div th:fragment="footerJsLibraries" xmlns:th="http://www.thymeleaf.org" th:remove="tag">
 <th:block th:replace="~{common/symbolPicker :: assets}"></th:block>
+<th:block th:replace="~{node/imageViewer :: imageViewer}"></th:block>
+<link rel="stylesheet" th:href="@{/css/node/imageViewer.css}">
+<script defer th:src="@{/js/node/imageViewer.js}"></script>
 <th:block th:replace="~{node/reminder-alarms :: widget}"></th:block>
 <th:block th:replace="~{node/quickTags :: quickTags}"></th:block>
 <script defer th:src="@{/js/node/quickTags.js}"></script>

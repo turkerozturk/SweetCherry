@@ -17,7 +17,7 @@
 <a th:if="${nextSiblingNaviNode != null}" class="btn" th:href="@{/nodes/{id}(id=${nextSiblingNaviNode.nodeId})}" th:title="#{reader.next}" th:attr="aria-label=#{reader.next}"><i class="fas fa-arrow-right"></i></a>
 <button type="button" id="readerDrawerToggle" class="reader-title" aria-expanded="false" aria-controls="readerDrawer" th:title="#{reader.contextNavigation}"><span th:if="${node == null}"><img th:src="@{/img/ctbicons/{icon}.png(icon=${currentDatabaseIcon})}" width="20" height="20" alt="" class="me-1" aria-hidden="true"></span><th:block th:if="${node != null}"><th:block th:replace="~{node/nodeStatusIcons :: headerStates(${node},${nodeBookmarked})}"></th:block></th:block><span th:style="${node != null ? node.titleStyleCss : ''}" th:text="${node != null ? (nodeReadingTitle != null ? nodeReadingTitle : node.name) : currentTenantName}" data-inline-symbols></span> <i class="fas fa-chevron-down" aria-hidden="true"></i></button>
 <button type="button" class="btn" data-bs-toggle="offcanvas" data-bs-target="#readerActions" th:title="#{reader.actions}" th:attr="aria-label=#{reader.actions}"><i class="fas fa-ellipsis-v"></i></button>
-<th:block th:replace="~{node/webBookmarkRefresh :: button}"></th:block>
+<th:block th:replace="~{node/webBookmarkRefresh :: refreshButton}"></th:block>
 <a th:if="${webBookmarkSource != null}" class="btn node-web-bookmark-open" th:href="${webBookmarkSource}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" th:title="#{webBookmark.open}" th:aria-label="#{webBookmark.open}"><img th:src="@{/img/ctbicons/ct_link_website.png}" width="24" height="24" alt=""></a>
 </nav>
 <th:block th:replace="~{node/webBookmarkRefresh :: status}"></th:block>

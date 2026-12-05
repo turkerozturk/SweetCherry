@@ -2,11 +2,11 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.w3.org/1999/xhtml" layout:decorate="~{_layoutMobile}">
 <head><title th:text="#{annotation.title}"></title><section layout:fragment="pageSpecificCssStyles"><link rel="stylesheet" th:href="@{/css/imageAnnotations.css}"></section></head>
 <body><main layout:fragment="content" id="image-annotation" class="container-fluid py-3"
-    th:attr="data-endpoint=@{/image-gallery/{node}/{offset}/annotation(node=${annotationNode},offset=${annotationOffset})},data-tenant-view=${tenantViewToken},data-loading=#{annotation.loading},data-error=#{annotation.error},data-conflict=#{annotation.conflict},data-readonly=#{annotation.readonly},data-unsupported=#{annotation.unsupported},data-confirm=#{annotation.confirm},data-leave=#{annotation.leave},data-saved=#{annotation.saved}">
+    th:attr="data-endpoint=@{/image-gallery/{node}/{offset}/annotation(node=${annotationNode},offset=${annotationOffset})},data-tenant-view=${tenantViewToken},data-loading=#{annotation.loading},data-error=#{annotation.error},data-conflict=#{annotation.conflict},data-readonly=#{annotation.readonly},data-unsupported=#{annotation.unsupported},data-confirm=#{annotation.confirm},data-leave=#{annotation.leave},data-saved=#{annotation.saved},data-return-url=${annotationReturnUrl}">
 <h1 class="h3" th:text="#{annotation.title}"></h1>
 <p th:text="#{annotation.help}"></p>
 <div class="d-flex flex-wrap gap-2 mb-2">
-<a class="btn btn-outline-secondary" th:href="@{/image-gallery(_tenantView=${tenantViewToken})}" th:text="#{gallery.title}"></a>
+<a class="btn btn-outline-secondary" data-annotation-back th:href="${annotationReturnUrl != null} ? ${annotationReturnUrl} : @{/image-gallery(_tenantView=${tenantViewToken})}" th:text="${annotationReturnContent == true ? #messages.msg('imageViewer.back') : #messages.msg('gallery.title')}"></a>
 <a download class="btn btn-outline-secondary" th:href="@{/image-gallery/{node}/{offset}/original(node=${annotationNode},offset=${annotationOffset},_tenantView=${tenantViewToken})}" th:text="#{annotation.original}"></a>
 <button type="button" class="btn btn-outline-secondary" data-annotation-reload th:text="#{annotation.reload}"></button>
 <a class="btn btn-outline-secondary" th:href="@{/tree(nodeId=${annotationNode},_tenantView=${tenantViewToken})}" th:text="#{annotation.node}"></a>
@@ -29,4 +29,4 @@
 <p th:text="#{annotation.confirm}"></p><img data-annotation-result alt="" class="annotation-result">
 <div class="d-flex gap-2 mt-2"><button type="button" class="btn btn-danger" data-annotation-save th:text="#{annotation.overwrite}"></button><button type="button" class="btn btn-outline-secondary" data-annotation-cancel th:text="#{annotation.cancel}"></button></div>
 </dialog>
-</main><section layout:fragment="pageSpecificJsScripts"><script defer th:src="@{/js/imageAnnotationDrawing.js}"></script><script defer th:src="@{/js/imageAnnotations.js}"></script></section></body></html>
+</main><section layout:fragment="pageSpecificJsScripts"><script defer th:src="@{/js/imageAnnotationDrawing.js}"></script><script defer th:src="@{/js/imageAnnotations.js(v='return-2')}"></script></section></body></html>

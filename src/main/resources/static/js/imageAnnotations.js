@@ -62,6 +62,7 @@
    if(!response.ok||response.redirected)throw Error(message(response));
    // Keep the just-saved bitmap visible; further edits require a fresh guarded snapshot.
    edits=core.history();ready=false;status.textContent=root.dataset.saved;dialog.close();
+   if(root.dataset.returnUrl){leaving=true;location.assign(root.dataset.returnUrl);}
   }catch(error){status.textContent=error.message||root.dataset.error;dialog.close();}
   finally{saving=false;save.disabled=false;cancel.disabled=false;controls.disabled=!ready;pending=null;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}buttons();}
  });

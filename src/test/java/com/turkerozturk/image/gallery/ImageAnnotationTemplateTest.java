@@ -36,6 +36,10 @@ class ImageAnnotationTemplateTest {
    assertThat(doc.selectFirst("fieldset").hasAttr("disabled")).isTrue();assertThat(doc.select("select[data-annotation-tool] option").eachAttr("value")).containsExactly("arrow","rect","ellipse","line","pen");
    assertThat(doc.selectFirst("form[data-annotation-csrf]").attr("method")).isEqualTo("post");assertThat(doc.select("dialog [data-annotation-save]")).hasSize(1);
    assertThat(doc.selectFirst("a[download]").attr("href")).contains("/42/7/original","_tenantView=current");
+   context.setVariable("annotationReturnUrl",path+"/tree?nodeId=9&_tenantView=current");context.setVariable("annotationReturnContent",true);
+   var returned=org.jsoup.Jsoup.parse(engine.process("gallery/annotate",context));
+   assertThat(returned.selectFirst("[data-annotation-back]").attr("href")).isEqualTo(path+"/tree?nodeId=9&_tenantView=current");
+   assertThat(returned.selectFirst("#image-annotation").attr("data-return-url")).isEqualTo(path+"/tree?nodeId=9&_tenantView=current");
    assertThat(doc.select("canvas")).hasSize(1);assertThat(doc.select("img[src]")).isEmpty();
   }
  }
